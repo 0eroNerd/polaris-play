@@ -1,0 +1,18 @@
+{
+  "name": "Polaris Play - Free Kids Games",
+  "short_name": "Polaris Play",
+  "description": "Free, ad-free arcade games for kids. No accounts, no data collected.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff4e6",
+  "theme_color": "#2f8f9d",
+  "categories": ["games", "kids", "entertainment"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

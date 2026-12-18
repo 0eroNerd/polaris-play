@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polaris Play</title>
+<meta name="claude:search" content="Polaris Play is a free collection of kids' arcade games that installs on phones and tablets like an app. Big colorful game tiles open Soap Pop, a bubble-trapping platformer with an otter, and River Run, a kayak dodging game. No ads, no sign-up and no data collected, with a privacy page for parents.">
+<meta name="theme-color" content="#2f8f9d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Polaris Play">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff4e6,#1e2328);--ink:light-dark(#2a1f2b,#fbeef3);--teal:#2f8f9d;--pink:#ff5d8f;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--teal);color:#fff;padding:28px 16px 70px;text-align:center;position:relative;overflow:hidden}
+.top h1{font:700 clamp(40px,9vw,64px)/1.05 Fredoka,sans-serif;margin:0;text-shadow:4px 4px 0 var(--pink)}
+.top p{margin:8px 0 0;font-size:19px}
+.b{position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);animation:up 9s linear infinite}
+@keyframes up{from{transform:translateY(120px)}to{transform:translateY(-260px)}}
+</style>
+<header class="top">
+<span class="b" style="width:40px;height:40px;left:8%;bottom:0"></span>
+<span class="b" style="width:24px;height:24px;left:22%;bottom:-30px;animation-delay:-3s"></span>
+<span class="b" style="width:56px;height:56px;right:10%;bottom:-10px;animation-delay:-5s"></span>
+<span class="b" style="width:30px;height:30px;right:28%;bottom:-40px;animation-delay:-1s"></span>
+<h1>Polaris Play</h1>
+<p>Free games. Tap one to play!</p>
+</header>
+<style>
+.grid{max-width:980px;margin:-48px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:20px;position:relative}
+.card{display:block;text-decoration:none;border-radius:26px;overflow:hidden;background:#fff;color:#2a1f2b;box-shadow:0 8px 0 rgba(0,0,0,.18);transition:transform .15s}
+.card:hover,.card:focus-visible{transform:translateY(-4px) rotate(-1deg)}
+.card:focus-visible{outline:4px solid var(--sun);outline-offset:4px}
+.card svg{display:block;width:100%;height:auto}
+.card div{padding:14px 18px 18px}
+.card h2{margin:0;font-size:28px;line-height:1.1}
+.card p{margin:4px 0 0;font-size:16px;opacity:.8}
+.soon{display:grid;place-items:center;min-height:200px;border:4px dashed rgba(47,143,157,.5);border-radius:26px;text-align:center;padding:20px;color:var(--teal);font-weight:700;font-size:20px}
+</style>
+<main class="grid">
+<a class="card" href="games/soap-pop.html">
+<svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#fff0f6"/>
+<g fill="#2f8f9d"><rect y="150" width="320" height="30"/></g>
+<rect x="30" y="100" width="110" height="12" rx="4" fill="#ff8fab"/><rect x="190" y="70" width="100" height="12" rx="4" fill="#ff8fab"/>
+<circle cx="230" cy="40" r="24" fill="rgba(170,225,255,.5)" stroke="#7fc8ff" stroke-width="3"/><circle cx="230" cy="42" r="11" fill="#b9b3c9"/><circle cx="226" cy="40" r="3" fill="#fff"/><circle cx="234" cy="40" r="3" fill="#fff"/>
+<circle cx="150" cy="70" r="14" fill="rgba(170,225,255,.5)" stroke="#ff9fd0" stroke-width="3"/>
+<ellipse cx="80" cy="132" rx="16" ry="15" fill="#8a5a3b"/><circle cx="86" cy="112" r="13" fill="#8a5a3b"/><ellipse cx="93" cy="116" rx="8" ry="6" fill="#f3dcb8"/><circle cx="90" cy="108" r="2.5" fill="#2a1f2b"/>
+<circle cx="111" cy="112" r="8" fill="rgba(170,225,255,.5)" stroke="#9fdcff" stroke-width="2"/></svg>
+<div><h2>Soap Pop</h2><p>Trap dust bunnies in bubbles, then pop them!</p></div>
+</a>
+<a class="card" href="games/river-run.html">
+<svg viewBox="0 0 320 180" aria-hidden="true"><rect width="320" height="180" fill="#5f9b4a"/>
+<path d="M90 0 C60 60 130 110 80 180 L240 180 C290 110 200 60 230 0Z" fill="#e9d29a"/>
+<path d="M110 0 C80 60 150 110 100 180 L220 180 C270 110 180 60 210 0Z" fill="#3196d6"/>
+<polygon points="40,40 26,70 54,70" fill="#2f6b3a"/><polygon points="280,90 264,124 296,124" fill="#2f6b3a"/>
+<rect x="135" y="40" width="60" height="16" rx="8" fill="#8b5a2b" transform="rotate(-12 165 48)"/>
+<circle cx="200" cy="96" r="11" fill="#7d878c"/><circle cx="150" cy="100" r="7" fill="#ffd23f"/><circle cx="150" cy="82" r="7" fill="#ffd23f"/>
+<path d="M165 118 Q177 140 172 168 L158 168 Q153 140 165 118Z" fill="#ff6b35"/><line x1="145" y1="148" x2="185" y2="140" stroke="#f4ead2" stroke-width="3"/><circle cx="165" cy="146" r="5" fill="#f2c39b"/></svg>
+<div><h2>River Run</h2><p>Paddle your kayak, dodge logs and grab coins.</p></div>
+</a>
+<div class="soon">More games coming soon!</div>
+</main>
+<style>
+footer{max-width:980px;margin:36px auto 0;padding:20px 16px 40px;font-size:15px;text-align:center}
+footer p{margin:6px 0}
+#inst{font:700 17px Fredoka,sans-serif;min-height:48px;padding:0 24px;border:0;border-radius:16px;background:var(--pink);color:#fff;cursor:pointer;box-shadow:0 4px 0 #b8325e}
+#inst[hidden]{display:none}
+</style>
+<footer>
+<p><button id="inst" hidden>Install on this device</button></p>
+<p id="tip"></p>
+<p>For parents: no ads, no accounts, no data collected. <a href="privacy.html">Privacy policy</a></p>
+<p>Made by Polaris Virtual Solutions</p>
+</footer>
+<script>
+{
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+let ev=null;const b=document.getElementById('inst'),tip=document.getElementById('tip');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});
+b.addEventListener('click',async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;b.hidden=true});
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(ios&&!standalone)tip.textContent='On iPhone or iPad: tap Share, then "Add to Home Screen" to install.';
+}
+</script>
+</body>
+</html>
