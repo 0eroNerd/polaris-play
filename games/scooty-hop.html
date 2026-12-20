@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scooty Hop</title>
+<meta name="claude:search" content="Scooty Hop is a road-crossing game for kids. Help Skye the skater get to her skateboard on the other side of a busy street by hopping from one moving scooty to the next. Friendly animal riders zip left and right, the landing spot glows green when it is safe to hop, and every level adds more lanes and faster scooties. Played with arrow buttons, arrow keys or taps, a bit like classic frog road-crossing games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff3f8,#241a22);--ink:light-dark(#2a1f2b,#fbeef3);--rock:light-dark(#4a4f63,#353948);--acc:#e8458b;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:Fredoka,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:700 19px Fredoka,sans-serif;min-height:52px;padding:0 28px;border:0;border-radius:16px;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 4px 0 #a32660}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #a32660}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:760px;margin:0 auto;padding:16px}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-bottom:10px;border-radius:12px;background:rgba(0,0,0,.08);color:inherit;font-weight:700;text-decoration:none}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(36px,7vw,54px);color:var(--acc);text-shadow:0 3px 0 var(--rock)}
+.hud{display:flex;gap:8px;flex-wrap:wrap}
+.hud span{background:var(--rock);color:#fff;border-radius:10px;padding:4px 12px;font-weight:700}
+.frame{position:relative;background:var(--rock);padding:12px;border-radius:22px;box-shadow:0 8px 0 #23262f,inset 0 0 0 4px #6b7189}
+canvas{display:block;width:100%;height:clamp(360px,84vw,min(70vh,640px));border-radius:12px;background:#5d6170;touch-action:none;cursor:pointer}
+.over{position:absolute;inset:12px;display:grid;place-items:center;text-align:center;background:rgba(30,24,40,.8);color:#fff;border-radius:12px;padding:20px;overflow:auto}
+.over[hidden]{display:none}
+.over .big{font-size:clamp(36px,8vw,58px);color:var(--sun);text-shadow:0 3px 0 #a32660}
+.over p{max-width:38ch;margin:10px auto 18px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,84px));grid-template-areas:". u ." "l d r";gap:8px;justify-content:center;margin-top:14px}
+.pad button{padding:0;font-size:24px;min-height:54px;background:#4a4f63;box-shadow:0 4px 0 #23262f}
+#ku{grid-area:u;background:var(--acc);box-shadow:0 4px 0 #a32660}#kl{grid-area:l}#kd{grid-area:d}#kr{grid-area:r}
+#msg{min-height:2.8em;margin:12px 0 0;text-align:center;font-size:20px;font-weight:700}
+.pz{min-height:44px;padding:0 16px;font-size:16px}.pz:disabled{opacity:.45;cursor:default}
+footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
+</style>
+<main><a class="back" href="../index.html">← All games</a>
+<header>
+<h1>Scooty Hop</h1>
+<div class="hud"><span id="rd">Level 1</span><span id="sc">Score 0</span><span id="lv">♥♥♥</span><span id="hi">Best 0</span><button id="pz" class="pz" aria-pressed="false" disabled>❚❚ Pause</button></div>
+</header>
+<div class="frame">
+<canvas id="cv" aria-label="Scooty Hop game: a skater hopping across moving scooters on a busy road"></canvas>
+<div class="over" id="ov">
+<div>
+<div class="big" id="ovT">Hop the scooties!</div>
+<p id="ovP">Skye's skateboard is on the other side of the street! Hop up onto the moving scooties to cross. The spot in front of Skye glows green when a scooty is there, so wait for green and hop! Don't land on the road, and hop off before your scooty rides off the edge. Grass strips are safe. On the far sidewalk, walk to the skateboard. Each level has more lanes and faster scooties. Use the arrow buttons, the arrow keys, or tap above, below or beside Skye.</p>
+<button id="go">Start</button>
+</div>
+</div>
+<div class="over" id="pv" hidden><div><div class="big">Paused</div><p id="pvP"></p><button id="pgo">▶ Keep playing</button></div></div>
+</div>
+<div class="pad" aria-label="Move controls">
+<button id="ku" aria-label="Hop up">▲</button><button id="kl" aria-label="Step left">◀</button><button id="kd" aria-label="Hop down">▼</button><button id="kr" aria-label="Step right">▶</button>
+</div>
+<p id="msg" aria-live="polite"></p>
+<footer>Tap ❚❚ Pause to take a break (P on a keyboard). Each new lane you reach is 10 points.</footer>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),c=cv.getContext('2d'),$=i=>document.getElementById(i),
+ov=$('ov'),ovT=$('ovT'),ovP=$('ovP'),go=$('go'),msgEl=$('msg');
+const WH=560,ROWS=6,RH=64,LANE_TOP=86,STEP=38;
+let W=0,H=0,dpr=1,WW=640,S=1,OX=0,OY=0,best=0,g=null,last=0,paused=false,T=0,ac=null;
+try{best=+localStorage.getItem('scootyHopBest')||0}catch(e){}
+const RIDERS=[{fur:'#ffcf3f',ear:'duck'},{fur:'#a8794f',ear:'bear'},{fur:'#f2a05c',ear:'cat'},{fur:'#d9d9e3',ear:'bunny'},{fur:'#7a7f8f',ear:'cat'}];
+const BODY=['#ff5d8f','#2f9bff','#33c27a','#ff8a1f','#9b6bd6','#ffd23f'];
+
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
+  WW=Math.max(440,Math.min(900,WH*W/H));S=Math.min(W/WW,H/WH);OX=(W-WW*S)/2;OY=(H-WH*S)/2}
+new ResizeObserver(size).observe(cv);size();
+// r=0 bottom sidewalk, r=1..ROWS lanes (bottom to top), r=ROWS+1 top sidewalk
+const yOf=r=>r<=0?LANE_TOP+ROWS*RH+40:r>ROWS?LANE_TOP-40:LANE_TOP+(ROWS-r+.5)*RH;
+
+// ---------- sound ----------
+function tone(f,d=.12,type='sine',v=.12,slide=0){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+
+// ---------- level ----------
+function buildLevel(lvl){
+  const roads=Math.min(ROWS,2+Math.ceil(lvl/2));            // 3 road lanes at level 1, all 6 by level 7
+  const isRoad=Array(ROWS+2).fill(false);
+  // spread grass strips evenly among the lanes that are not road
+  const grass=ROWS-roads,order=[];for(let i=1;i<=ROWS;i++)order.push(i);
+  const pick=new Set();for(let k=0;k<grass;k++)pick.add(Math.round((k+1)*(ROWS+1)/(grass+1)));
+  for(const r of order)isRoad[r]=!pick.has(r);
+  const lanes=[];
+  for(let r=1;r<=ROWS;r++){
+    if(!isRoad[r]){lanes[r]=null;continue}
+    const dir=r%2?1:-1,v=Math.min(240,(42+lvl*6)*(.8+Math.random()*.45));
+    const gMin=Math.min(210,40+lvl*9),gMax=gMin+70,sc=[];let x=-120;
+    while(x<WW+120){const len=Math.random()<Math.max(.1,.5-lvl*.04)?104:78;sc.push({x:x+len/2,len,body:BODY[Math.floor(Math.random()*BODY.length)],rider:RIDERS[Math.floor(Math.random()*RIDERS.length)]});x+=len+gMin+Math.random()*(gMax-gMin)}
+    lanes[r]={dir,v,sc,loop:x+120}}
+  return{isRoad,lanes}}
+
+// ---------- state ----------
+function say(t){msgEl.textContent=t}
+function hud(){$('rd').textContent='Level '+(g?g.lvl:1);$('sc').textContent='Score '+(g?g.score:0);
+  $('lv').textContent=g?('♥'.repeat(g.lives)+'♡'.repeat(3-g.lives)):'♥♥♥';$('hi').textContent='Best '+best}
+function newGame(){g={lvl:1,score:0,lives:3,phase:'play',parts:[],wait:0,next:null,shake:0};startLevel();hud()}
+function startLevel(){Object.assign(g,buildLevel(g.lvl));g.board={x:60+Math.random()*(WW-120)};toStart();g.phase='play';
+  say(g.lvl===1?'Wait for the green spot, then hop up onto a scooty!':`Level ${g.lvl}: more lanes and faster scooties!`)}
+function toStart(){g.p={r:0,x:WW/2,on:null,off:0,hop:null,face:1,fall:0};g.top=0}
+function later(s,fn){g.wait=s;g.next=fn}
+function scooterAt(r,x){const l=g.lanes[r];if(!l)return null;for(const s of l.sc)if(Math.abs(s.x-x)<=s.len/2+8)return s;return null}
+function safeAt(r,x){if(r<=0||r>ROWS||!g.isRoad[r])return true;return !!scooterAt(r,x)}
+
+function move(d){
+  if(!g||paused||g.phase!=='play'||g.p.hop)return;const p=g.p;
+  if(d==='l'||d==='r'){const dx=(d==='l'?-1:1)*STEP;p.face=dx>0?1:-1;
+    if(p.on){p.off+=dx;tone(520,.05,'triangle',.05);if(Math.abs(p.off)>p.on.len/2+6){p.on=null;oops('Whoops! Skye stepped off the scooty.')}}
+    else{p.x=Math.max(20,Math.min(WW-20,p.x+dx));tone(480,.04,'triangle',.04);checkBoard()}
+    return}
+  const nr=p.r+(d==='u'?1:-1);if(nr<0||nr>ROWS+1)return;
+  p.hop={t:0,fx:p.x,fy:yOf(p.r)-(p.on?6:0),r:nr};p.on=null;tone(420+nr*40,.09,'triangle',.08,1.5)}
+function land(){
+  const p=g.p,h=p.hop;p.hop=null;p.r=h.r;
+  if(p.r>g.top){g.score+=10*(p.r-g.top);g.top=p.r;hud()}
+  if(p.r>0&&p.r<=ROWS&&g.isRoad[p.r]){const s=scooterAt(p.r,p.x);
+    if(!s){oops('Whoops! Skye landed on the road. Stay on the scooties!');return}
+    p.on=s;p.off=Math.max(-s.len/2+10,Math.min(s.len/2-10,p.x-s.x));tone(660,.06,'square',.04);puff(p.x,yOf(p.r),'#fff',6)}
+  checkBoard()}
+function checkBoard(){const p=g.p;if(p.r===ROWS+1&&Math.abs(p.x-g.board.x)<34)levelDone();
+  else if(p.r===ROWS+1&&g.phase==='play')say('Made it across! Now walk to the skateboard.')}
+function oops(t){const p=g.p;g.lives--;g.phase='wait';g.shake=.35;p.fall=1;tone(180,.3,'sawtooth',.07,.5);
+  puff(p.x,yOf(p.r),'#ffd23f',14);if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}hud();
+  if(g.lives<=0){say(t);later(1.3,end);return}
+  say(t+' Back to the sidewalk.');later(1.3,()=>{toStart();g.phase='play';say('Try again! Wait for green, then hop.')})}
+function levelDone(){g.phase='wait';const bonus=100+g.lives*20;g.score+=bonus;if(g.lives<3)g.lives++;g.ride=0;
+  for(let i=0;i<4;i++)setTimeout(()=>tone(520+i*130,.12,'triangle',.1),i*90);confetti();hud();
+  say(`Skye got her skateboard! +${bonus}`);later(1.8,()=>{g.ride=null;g.lvl++;hud();startLevel()})}
+function end(){g.phase='over';const nb=g.score>best;if(nb){best=g.score;try{localStorage.setItem('scootyHopBest',best)}catch(e){}}
+  hud();ovT.textContent=nb?'New best!':'Nice skating!';ovP.textContent=`Skye reached level ${g.lvl} and scored ${g.score}.`;
+  go.textContent='Play again';ov.hidden=false;go.focus()}
+function puff(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=30+Math.random()*90;g.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.6,c:col,r:2+Math.random()*3})}}
+function confetti(){const cols=['#ffd23f','#ff5d8f','#7ff3ff','#8ce26b','#fff'];for(let i=0;i<50;i++)g.parts.push({x:WW/2+(Math.random()-.5)*WW*.7,y:-10,vx:(Math.random()-.5)*60,vy:60+Math.random()*140,l:2.4,c:cols[i%5],r:3+Math.random()*3,sq:1})}
+
+// ---------- update ----------
+function update(dt){
+  T+=dt;if(!g)return;
+  g.shake=Math.max(0,g.shake-dt);
+  for(const p of g.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.sq)p.vy+=100*dt;p.l-=dt}g.parts=g.parts.filter(p=>p.l>0);
+  if(paused||g.phase==='over')return;
+  if(g.wait>0){g.wait-=dt;if(g.wait<=0&&g.next){const f=g.next;g.next=null;f()}}
+  for(let r=1;r<=ROWS;r++){const l=g.lanes[r];if(!l)continue;
+    for(const s of l.sc){s.x+=l.dir*l.v*dt;if(l.dir>0&&s.x-s.len/2>WW+120)s.x-=l.loop+0;if(l.dir<0&&s.x+s.len/2<-120)s.x+=l.loop}}
+  const p=g.p;if(p.fall>0)p.fall=Math.max(0,p.fall-dt*1.4);
+  if(g.ride!=null&&g.ride>=0){g.ride+=dt;p.x+=dt*220}
+  if(g.phase!=='play')return;
+  if(p.hop){p.hop.t+=dt/.24;if(p.hop.t>=1)land();return}
+  if(p.on){p.x=p.on.x+p.off;if(p.x<10||p.x>WW-10){p.on=null;oops('Whoa! The scooty rode off the edge.')}}}
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function drawStreet(){
+  // sidewalks
+  for(const [y0,h] of [[-1000,LANE_TOP+1000],[LANE_TOP+ROWS*RH,1000]]){c.fillStyle='#d9d3c7';c.fillRect(-1000,y0,WW+2000,h)}
+  c.strokeStyle='rgba(0,0,0,.08)';c.lineWidth=2;
+  for(let x=0;x<WW;x+=56){c.beginPath();c.moveTo(x,0);c.lineTo(x,LANE_TOP);c.moveTo(x,LANE_TOP+ROWS*RH);c.lineTo(x,WH);c.stroke()}
+  c.fillStyle='#b9b2a4';c.fillRect(-1000,LANE_TOP-6,WW+2000,6);c.fillRect(-1000,LANE_TOP+ROWS*RH,WW+2000,6);
+  for(let r=1;r<=ROWS;r++){const y=LANE_TOP+(ROWS-r)*RH;
+    if(g&&!g.isRoad[r]){c.fillStyle='#7ccf5a';c.fillRect(-1000,y,WW+2000,RH);c.fillStyle='#68b84a';for(let x=8;x<WW;x+=22){c.beginPath();c.moveTo(x,y+RH-8);c.lineTo(x+4,y+RH-20);c.lineTo(x+8,y+RH-8);c.fill()}
+      c.fillStyle='#ffd23f';for(let x=40;x<WW;x+=120){c.beginPath();c.arc(x,y+20,4,0,6.28);c.fill()}continue}
+    c.fillStyle='#5d6170';c.fillRect(-1000,y,WW+2000,RH);
+    if(r<ROWS&&!(g&&!g.isRoad[r+1])){c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=3;c.setLineDash([22,18]);c.beginPath();c.moveTo(0,y);c.lineTo(WW,y);c.stroke();c.setLineDash([])}}
+  c.font='700 20px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(60,50,40,.55)';
+  c.fillText('Start',WW*.12,yOf(0));}
+function drawBoard(x,y,ang=0){c.save();c.translate(x,y);c.rotate(ang);
+  c.fillStyle='#333';for(const dx of[-18,18])for(const dy of[-11,11]){c.beginPath();c.arc(dx,dy,4,0,6.28);c.fill()}
+  c.fillStyle='#e8458b';rr(-30,-10,60,20,10);c.fill();c.fillStyle='#ffd23f';c.beginPath();c.moveTo(-6,-5);c.lineTo(8,0);c.lineTo(-6,5);c.fill();
+  c.restore()}
+function drawRiderHead(r,x,y){
+  c.fillStyle=r.fur;
+  if(r.ear==='bunny'){c.beginPath();c.ellipse(x-6,y-14,4,10,-.2,0,6.28);c.ellipse(x+6,y-14,4,10,.2,0,6.28);c.fill()}
+  if(r.ear==='cat'){c.beginPath();c.moveTo(x-11,y-4);c.lineTo(x-8,y-15);c.lineTo(x-2,y-8);c.moveTo(x+11,y-4);c.lineTo(x+8,y-15);c.lineTo(x+2,y-8);c.fill()}
+  if(r.ear==='bear'){c.beginPath();c.arc(x-9,y-9,5,0,6.28);c.arc(x+9,y-9,5,0,6.28);c.fill()}
+  c.beginPath();c.arc(x,y,12,0,6.28);c.fill();
+  c.fillStyle='#1d1b22';c.beginPath();c.arc(x-4,y-2,2,0,6.28);c.arc(x+4,y-2,2,0,6.28);c.fill();
+  if(r.ear==='duck'){c.fillStyle='#ff8a1f';c.beginPath();c.ellipse(x,y+5,6,3.5,0,0,6.28);c.fill()}
+  else{c.strokeStyle='#1d1b22';c.lineWidth=1.6;c.beginPath();c.arc(x,y+3,3.5,.2,Math.PI-.2);c.stroke()}}
+function drawScooter(s,y,dir){
+  c.save();c.translate(s.x,y);c.scale(dir,1);const L=s.len;
+  c.fillStyle='rgba(0,0,0,.22)';rr(-L/2+2,-14,L,32,14);c.fill();
+  c.fillStyle='#222';rr(-L/2-2,-6,16,12,5);c.fill();rr(L/2-14,-6,16,12,5);c.fill();
+  c.fillStyle=s.body;rr(-L/2+6,-14,L-12,28,13);c.fill();
+  c.fillStyle='rgba(255,255,255,.3)';rr(-L/2+12,-11,L-28,7,4);c.fill();
+  c.fillStyle='#3a3340';rr(-L/2+12,-8,L*.42,16,7);c.fill(); // seat
+  c.strokeStyle='#2a2630';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(L/2-12,-16);c.lineTo(L/2-12,16);c.stroke();
+  c.fillStyle='#fff8c2';c.beginPath();c.arc(L/2-3,0,4,0,6.28);c.fill();
+  c.restore();drawRiderHead(s.rider,s.x+dir*(L/2-26),y-4)}
+function drawSkater(x,y,lift,face,fall){
+  c.save();c.translate(x,y-lift);const k=1+lift/60;c.scale(k,k);
+  if(fall>0){c.rotate(fall*6);c.scale(1-fall*.3,1-fall*.3)}
+  c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(0,lift/k+10,13,5,0,0,6.28);c.fill();
+  c.fillStyle='#2f9bff';rr(-11,-2,22,18,8);c.fill();                 // shirt
+  c.fillStyle='#f2c39b';c.beginPath();c.arc(-13,4,4.5,0,6.28);c.arc(13,4,4.5,0,6.28);c.fill();
+  c.fillStyle='#f2c39b';c.beginPath();c.arc(0,-10,11,0,6.28);c.fill();
+  c.fillStyle='#e8458b';c.beginPath();c.arc(0,-12,12,Math.PI*1.05,Math.PI*1.95);c.fill();c.fillRect(-12,-14,24,4); // helmet
+  c.fillStyle='#ffd23f';c.beginPath();c.arc(0,-19,3,0,6.28);c.fill();
+  c.fillStyle='#1d1b22';c.beginPath();c.arc(-4+face,-8,1.8,0,6.28);c.arc(4+face,-8,1.8,0,6.28);c.fill();
+  c.strokeStyle='#1d1b22';c.lineWidth=1.6;c.beginPath();c.arc(face,-5,3.5,.3,Math.PI-.3);c.stroke();
+  c.fillStyle='#6b3f2a';c.beginPath();c.ellipse(-11,-6,3,6,0,0,6.28);c.ellipse(11,-6,3,6,0,0,6.28);c.fill();
+  c.restore()}
+function draw(){
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  let sx=0;if(g&&g.shake>0)sx=Math.sin(T*60)*5*g.shake/.35;
+  c.setTransform(dpr*S,0,0,dpr*S,dpr*(OX+sx),dpr*OY);
+  drawStreet();
+  if(!g){drawBoard(WW*.7,yOf(ROWS+1));drawSkater(WW/2,yOf(0),0,0,0);return}
+  for(let r=1;r<=ROWS;r++){const l=g.lanes[r];if(!l)continue;for(const s of l.sc)drawScooter(s,yOf(r),l.dir)}
+  const p=g.p;
+  if(g.ride==null)drawBoard(g.board.x,yOf(ROWS+1));
+  // landing hint
+  if(g.phase==='play'&&!p.hop&&p.r<=ROWS){const nr=p.r+1,ok=safeAt(nr,p.x),y=yOf(nr);
+    c.strokeStyle=ok?'rgba(90,240,120,.95)':'rgba(255,90,90,.85)';c.fillStyle=ok?'rgba(90,240,120,.25)':'rgba(255,90,90,.18)';c.lineWidth=4;
+    c.beginPath();c.arc(p.x,y,17+Math.sin(T*8)*2,0,6.28);c.fill();c.stroke();
+    c.fillStyle='#fff';c.font='700 14px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(ok?'Hop!':'Wait',p.x,y)}
+  if(g.p.r===ROWS+1&&g.phase==='play'){c.strokeStyle=`rgba(255,210,63,${.6+.4*Math.sin(T*6)})`;c.lineWidth=4;c.beginPath();c.arc(g.board.x,yOf(ROWS+1),38,0,6.28);c.stroke()}
+  let x=p.x,y=yOf(p.r)-(p.on?6:0),lift=0;
+  if(p.hop){const t=Math.min(1,p.hop.t),ty=yOf(p.hop.r);x=p.hop.fx;y=p.hop.fy+(ty-p.hop.fy)*t;lift=Math.sin(Math.PI*t)*22}
+  if(g.ride!=null){drawBoard(p.x,y+10);lift=4}
+  drawSkater(x,y,lift,p.face,p.fall);
+  for(const q of g.parts){c.globalAlpha=Math.max(0,Math.min(1,q.l*1.5));c.fillStyle=q.c;if(q.sq)c.fillRect(q.x,q.y,q.r*2,q.r);else{c.beginPath();c.arc(q.x,q.y,q.r,0,6.28);c.fill()}}
+  c.globalAlpha=1}
+
+// ---------- input ----------
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!g)return;const b=cv.getBoundingClientRect(),x=(e.clientX-b.left-OX)/S,y=(e.clientY-b.top-OY)/S,p=g.p;
+  const dx=x-p.x,dy=y-yOf(p.r);if(Math.abs(dy)>RH*.45&&Math.abs(dy)>Math.abs(dx)*.5)move(dy<0?'u':'d');else move(dx<0?'l':'r')});
+for(const[id,k]of[['ku','u'],['kd','d'],['kl','l'],['kr','r']])$(id).addEventListener('pointerdown',e=>{e.preventDefault();move(k)});
+for(const[id,k]of[['ku','u'],['kd','d'],['kl','l'],['kr','r']])$(id).addEventListener('click',e=>{if(e.detail===0)move(k)});
+addEventListener('keydown',e=>{
+  if(!g||g.phase==='over'||!ov.hidden)return;
+  if(e.key==='p'||e.key==='P'){setPause(!paused);return}
+  const k={ArrowUp:'u',w:'u',W:'u',ArrowDown:'d',s:'d',S:'d',ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r'}[e.key];
+  if(k){e.preventDefault();move(k)}});
+go.addEventListener('click',()=>{ov.hidden=true;paused=false;newGame();tone(440,.1);go.blur()});
+
+// ---------- pause ----------
+const pz=$('pz'),pv=$('pv');$('pvP').textContent=ovP.textContent;
+function setPause(v){if(!g||g.phase==='over'||!ov.hidden)v=false;paused=v}
+pz.addEventListener('click',()=>{setPause(!paused);pz.blur()});$('pgo').addEventListener('click',()=>{setPause(false);$('pgo').blur()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+function syncPz(){const run=!!g&&g.phase!=='over'&&ov.hidden,t=paused&&run?'▶ Play':'❚❚ Pause';if(pz.textContent!==t)pz.textContent=t;pz.disabled=!run;
+  pz.setAttribute('aria-pressed',paused&&run);const sh=!(paused&&run);if(pv.hidden!==sh){pv.hidden=sh;if(!sh)$('pgo').focus()}}
+function loop(t){syncPz();const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

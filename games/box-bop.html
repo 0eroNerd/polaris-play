@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Box Bop</title>
+<meta name="claude:search" content="Box Bop is a find-the-toy game for kids. A hidden toy is inside one of a stack of cardboard boxes. Tap a box to punch it with a big boxing glove, and keep punching until it pops open. Watch for the box that wiggles, find the toy before your punches run out, and collect every toy on your shelf. Tougher boxes and more of them every level, for phones and tablets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1ff,#1b1d2b);--ink:light-dark(#1f2340,#eef0ff);--rock:light-dark(#3c4396,#2b2f6b);--acc:#e8433a;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:Fredoka,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:700 19px Fredoka,sans-serif;min-height:52px;padding:0 28px;border:0;border-radius:16px;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 4px 0 #9b1f18}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #9b1f18}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:760px;margin:0 auto;padding:16px}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-bottom:10px;border-radius:12px;background:rgba(0,0,0,.08);color:inherit;font-weight:700;text-decoration:none}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(36px,7vw,54px);color:var(--acc);text-shadow:0 3px 0 var(--rock)}
+.hud{display:flex;gap:8px;flex-wrap:wrap}
+.hud span{background:var(--rock);color:#fff;border-radius:10px;padding:4px 12px;font-weight:700}
+.frame{position:relative;background:var(--rock);padding:12px;border-radius:22px;box-shadow:0 8px 0 #1c2058,inset 0 0 0 4px #6970c9}
+canvas{display:block;width:100%;height:clamp(380px,92vw,min(72vh,660px));border-radius:12px;background:#ffe9c2;touch-action:none;cursor:pointer}
+.over{position:absolute;inset:12px;display:grid;place-items:center;text-align:center;background:rgba(20,22,60,.8);color:#fff;border-radius:12px;padding:20px;overflow:auto}
+.over[hidden]{display:none}
+.over .big{font-size:clamp(36px,8vw,58px);color:var(--sun);text-shadow:0 3px 0 #9b1f18}
+.over p{max-width:38ch;margin:10px auto 18px}
+#shelf{margin:14px 0 0;padding:10px 14px;border-radius:16px;background:var(--rock);color:#fff;text-align:center}
+#shelf b{display:block;font-size:16px}
+#toys{font-size:28px;letter-spacing:4px;min-height:1.4em;overflow-wrap:anywhere}
+#msg{min-height:2.8em;margin:12px 0 0;text-align:center;font-size:20px;font-weight:700}
+.pz{min-height:44px;padding:0 16px;font-size:16px}.pz:disabled{opacity:.45;cursor:default}
+footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
+</style>
+<main><a class="back" href="../index.html">← All games</a>
+<header>
+<h1>Box Bop</h1>
+<div class="hud"><span id="rd">Level 1</span><span id="sc">Score 0</span><span id="lv">♥♥♥</span><span id="hi">Best 0</span><button id="pz" class="pz" aria-pressed="false" disabled>❚❚ Pause</button></div>
+</header>
+<div class="frame">
+<canvas id="cv" aria-label="Box Bop game: a stack of cardboard boxes with a toy hidden in one"></canvas>
+<div class="over" id="ov">
+<div>
+<div class="big" id="ovT">Find the toy!</div>
+<p id="ovP">A toy is hiding in one of the boxes! Tap a box to punch it with the big glove. Some boxes take a few punches to pop open. Watch closely, because the box with the toy wiggles now and then! Find the toy before your punches run out. Star boxes give you extra punches. Every toy you find goes on your toy shelf. Each level has more boxes and tougher cardboard.</p>
+<button id="go">Start</button>
+</div>
+</div>
+<div class="over" id="pv" hidden><div><div class="big">Paused</div><p id="pvP"></p><button id="pgo">▶ Keep playing</button></div></div>
+</div>
+<div id="shelf"><b id="shelfT">Toy shelf: 0 toys found</b><div id="toys" aria-live="polite"></div></div>
+<p id="msg" aria-live="polite"></p>
+<footer>Tap ❚❚ Pause to take a break (P on a keyboard). Punches you have left at the end are bonus points.</footer>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),c=cv.getContext('2d'),$=i=>document.getElementById(i),
+ov=$('ov'),ovT=$('ovT'),ovP=$('ovP'),go=$('go'),msgEl=$('msg');
+const WH=640;
+let W=0,H=0,dpr=1,WW=560,S=1,OX=0,OY=0,best=0,g=null,last=0,paused=false,T=0,ac=null,shelf=[];
+try{best=+localStorage.getItem('boxBopBest')||0;shelf=JSON.parse(localStorage.getItem('boxBopShelf')||'[]');if(!Array.isArray(shelf))shelf=[]}catch(e){shelf=[]}
+const TOYS=[['🧸','teddy bear'],['🤖','robot'],['🦆','rubber duck'],['🚗','toy car'],['⚽','ball'],['🦖','dinosaur'],['🪀','yo-yo'],['🎈','balloon'],['🪁','kite'],['🚂','train'],
+  ['🦄','unicorn'],['🐙','octopus'],['🚀','rocket'],['🎨','paint set'],['🥁','drum'],['🎺','trumpet'],['🪅','piñata'],['🛹','skateboard'],['🦕','long-neck dino'],['🐳','whale'],
+  ['🧩','puzzle'],['🎲','dice'],['🪃','boomerang'],['🚁','helicopter'],['🐸','frog'],['🦒','giraffe'],['🐧','penguin'],['🎸','guitar'],['🏎️','race car'],['🦋','butterfly']];
+const BOXC=['#d9a066','#c98d55','#e0b07a','#cf9a62'];
+
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
+  WW=Math.max(420,Math.min(900,WH*W/H));S=Math.min(W/WW,H/WH);OX=(W-WW*S)/2;OY=(H-WH*S)/2;if(g)layout()}
+new ResizeObserver(size).observe(cv);size();
+function showShelf(){$('shelfT').textContent=`Toy shelf: ${shelf.length} of ${TOYS.length} toys found`;$('toys').textContent=shelf.map(i=>TOYS[i]?TOYS[i][0]:'').join('')}
+showShelf();
+
+// ---------- sound ----------
+function tone(f,d=.12,type='sine',v=.12,slide=0){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+
+// ---------- level ----------
+function grid(lvl){const n=Math.min(20,3+lvl);let cols=n<=4?n:n<=6?3:n<=9?3:n<=12?4:n<=16?4:5;if(WW>700&&n>6)cols=Math.min(n,cols+1);return{n,cols,rows:Math.ceil(n/cols)}}
+function layout(){const{cols,rows}=g.dim,top=96,bot=WH-110,aw=WW-40,ah=bot-top,sz=Math.min(150,aw/cols-14,ah/rows-14);
+  g.boxes.forEach((b,i)=>{const r=Math.floor(i/cols),k=i%cols,inRow=Math.min(cols,g.boxes.length-r*cols);
+    b.x=WW/2+(k-(inRow-1)/2)*(sz+14);b.y=top+ah/2+(r-(rows-1)/2)*(sz+14);b.s=sz})}
+function buildLevel(){
+  const lvl=g.lvl;g.dim=grid(lvl);const n=g.dim.n;
+  const maxHp=Math.min(4,1+Math.floor(lvl/3));
+  g.boxes=Array.from({length:n},()=>({hp:1+Math.floor(Math.random()*maxHp),dent:0,open:false,has:'none',wig:0,shake:0,col:BOXC[Math.floor(Math.random()*4)],tilt:(Math.random()-.5)*.08}));
+  for(const b of g.boxes)b.max=b.hp;
+  const toyBox=g.boxes[Math.floor(Math.random()*n)];toyBox.has='toy';
+  const unseen=TOYS.map((_,i)=>i).filter(i=>!shelf.includes(i));g.toy=unseen.length?unseen[Math.floor(Math.random()*unseen.length)]:Math.floor(Math.random()*TOYS.length);
+  const others=g.boxes.filter(b=>b.has==='none');
+  for(let i=0;i<Math.floor(n/5)+1&&others.length;i++)others.splice(Math.floor(Math.random()*others.length),1)[0].has='star';
+  const total=g.boxes.reduce((a,b)=>a+b.hp,0);
+  g.punches=Math.max(toyBox.hp+2,Math.round(total*Math.max(.45,.85-lvl*.03)));
+  g.wigEvery=Math.min(7,2.2+lvl*.3);g.wigT=1.2;layout()}
+
+function say(t){msgEl.textContent=t}
+function hud(){$('rd').textContent='Level '+(g?g.lvl:1);$('sc').textContent='Score '+(g?g.score:0);
+  $('lv').textContent=g?('♥'.repeat(g.lives)+'♡'.repeat(3-g.lives)):'♥♥♥';$('hi').textContent='Best '+best}
+function newGame(){g={lvl:1,score:0,lives:3,phase:'play',parts:[],pops:[],glove:null,wait:0,next:null,found:null};startLevel();hud()}
+function startLevel(){buildLevel();g.phase='play';g.found=null;
+  say(g.lvl===1?'Tap a box to punch it. Which box is wiggling?':`Level ${g.lvl}: ${g.boxes.length} boxes. Find the toy!`)}
+function later(s,fn){g.wait=s;g.next=fn}
+function tap(x,y){
+  if(!g||paused||g.phase!=='play'||g.glove)return;
+  const b=g.boxes.find(b=>!b.open&&Math.abs(x-b.x)<b.s/2&&Math.abs(y-b.y)<b.s/2);if(!b)return;
+  if(g.punches<=0)return;
+  g.punches--;g.glove={b,t:0,hit:false}}
+function hit(b){
+  b.hp--;b.dent++;b.shake=.3;tone(140+Math.random()*30,.12,'square',.09,.6);
+  for(let i=0;i<6;i++)g.parts.push({x:b.x+(Math.random()-.5)*b.s*.5,y:b.y+(Math.random()-.5)*b.s*.5,vx:(Math.random()-.5)*200,vy:-Math.random()*200,l:.5,c:'#b98450',r:3+Math.random()*3});
+  g.pops.push({x:b.x,y:b.y-b.s*.3,t:0,txt:['Bop!','Pow!','Bam!','Boom!'][Math.floor(Math.random()*4)]});
+  if(b.hp>0){checkOut();return}
+  b.open=true;b.openT=0;
+  if(b.has==='toy'){const[e,name]=TOYS[g.toy];g.found={b,t:0};g.phase='wait';
+    const bonus=50+g.punches*10;g.score+=bonus;if(g.lives<3)g.lives++;
+    const isNew=!shelf.includes(g.toy);if(isNew){shelf.push(g.toy);try{localStorage.setItem('boxBopShelf',JSON.stringify(shelf))}catch(e){}showShelf()}
+    for(let i=0;i<5;i++)setTimeout(()=>tone(520+i*120,.12,'triangle',.1),i*80);confetti(b.x,b.y);hud();
+    say(`You found the ${name}! ${isNew?'It goes on your shelf! ':''}+${bonus}`);
+    later(2,()=>{g.lvl++;hud();startLevel()});return}
+  if(b.has==='star'){g.punches+=3;tone(880,.1,'sine',.1);setTimeout(()=>tone(1180,.12,'sine',.08),70);say('A star! +3 punches!');
+    for(let i=0;i<12;i++){const a=i/12*6.28;g.parts.push({x:b.x,y:b.y,vx:Math.cos(a)*150,vy:Math.sin(a)*150,l:.6,c:'#ffd23f',r:4})}}
+  else{say(['Empty! Try another box.','Just dust in this one!','Nope, not here!','Hmm, keep looking!'][Math.floor(Math.random()*4)]);
+    for(let i=0;i<8;i++)g.parts.push({x:b.x,y:b.y,vx:(Math.random()-.5)*80,vy:-Math.random()*60,l:.8,c:'rgba(200,190,170,.8)',r:6+Math.random()*6})}
+  checkOut()}
+function checkOut(){if(g.punches>0||g.phase!=='play')return;g.phase='wait';g.lives--;hud();tone(200,.35,'sawtooth',.06,.5);
+  const tb=g.boxes.find(b=>b.has==='toy');tb.peek=1;
+  if(g.lives<=0){say('Out of punches! The toy was in the wiggly box.');later(1.8,end);return}
+  say('Out of punches! Here is where the toy was. New boxes coming!');later(2,()=>{startLevel()})}
+function end(){g.phase='over';const nb=g.score>best;if(nb){best=g.score;try{localStorage.setItem('boxBopBest',best)}catch(e){}}
+  hud();ovT.textContent=nb?'New best!':'Good bopping!';ovP.textContent=`You reached level ${g.lvl} and scored ${g.score}. Your shelf has ${shelf.length} toys.`;
+  go.textContent='Play again';ov.hidden=false;go.focus()}
+function confetti(x,y){const cols=['#ffd23f','#ff5d8f','#7ff3ff','#8ce26b','#fff'];for(let i=0;i<40;i++){const a=Math.random()*6.28,v=100+Math.random()*200;g.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,l:1.6,c:cols[i%5],r:3+Math.random()*3,sq:1})}}
+
+// ---------- update ----------
+function update(dt){
+  T+=dt;if(!g)return;
+  for(const p of g.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=(p.sq?200:400)*dt;p.l-=dt}g.parts=g.parts.filter(p=>p.l>0);
+  if(paused||g.phase==='over')return;
+  for(const p of g.pops)p.t+=dt;g.pops=g.pops.filter(p=>p.t<.6);
+  for(const b of g.boxes){b.shake=Math.max(0,b.shake-dt);b.wig=Math.max(0,b.wig-dt);if(b.open)b.openT+=dt}
+  if(g.found)g.found.t+=dt;
+  if(g.glove){g.glove.t+=dt/.22;if(!g.glove.hit&&g.glove.t>=.55){g.glove.hit=true;hit(g.glove.b)}if(g.glove.t>=1)g.glove=null}
+  if(g.wait>0){g.wait-=dt;if(g.wait<=0&&g.next){const f=g.next;g.next=null;f()}}
+  if(g.phase==='play'){g.wigT-=dt;if(g.wigT<=0){const tb=g.boxes.find(b=>b.has==='toy'&&!b.open);if(tb){tb.wig=.6;tone(700,.05,'sine',.03)}g.wigT=g.wigEvery*(.7+Math.random()*.6)}}}
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function emoji(ch,x,y,size){c.font=`${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(ch,x,y+size*.05)}
+function drawRoom(){
+  c.fillStyle='#ffe9c2';c.fillRect(-1000,-1000,WW+2000,WH+2000);
+  c.fillStyle='#ffdca3';for(let x=-1000;x<WW+1000;x+=60){if(x<-60||x>WW+60)continue;c.fillRect(x,0,30,WH-90)}
+  c.fillStyle='#8a5a3b';c.fillRect(-1000,WH-90,WW+2000,1000);c.fillStyle='#a06a46';for(let x=0;x<WW;x+=90)c.fillRect(x,WH-90,4,90);
+  c.fillStyle='#6b4430';c.fillRect(-1000,WH-94,WW+2000,8)}
+function drawBox(b){
+  let{x,y,s}=b;c.save();c.translate(x,y);
+  let rot=b.tilt;if(b.wig>0)rot+=Math.sin(b.wig*40)*.12;if(b.shake>0)c.translate(Math.sin(b.shake*80)*5,0);
+  c.rotate(rot);const h=s/2;
+  if(b.open){
+    const k=Math.min(1,b.openT/.25);
+    c.fillStyle='rgba(0,0,0,.15)';c.beginPath();c.ellipse(0,h-2,h,h*.2,0,0,6.28);c.fill();
+    c.fillStyle=b.col;rr(-h,-h*.2,s,h*1.2,6);c.fill();c.fillStyle='rgba(0,0,0,.18)';rr(-h+6,-h*.2,s-12,h*.3,4);c.fill();
+    c.fillStyle=b.col;c.save();c.translate(-h,-h*.2);c.rotate(-k*1.1);c.fillRect(0,-h*.5,h*.9,h*.5);c.restore();
+    c.save();c.translate(h,-h*.2);c.rotate(k*1.1);c.fillRect(-h*.9,-h*.5,h*.9,h*.5);c.restore();
+    if(b.has==='star')emoji('⭐',0,-h*.2-k*h*.4,h*.8);
+    c.restore();return}
+  c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(0,h+2,h,h*.2,0,0,6.28);c.fill();
+  c.fillStyle=b.col;rr(-h,-h,s,s,8);c.fill();
+  c.fillStyle='rgba(255,255,255,.15)';rr(-h,-h,s,s*.18,8);c.fill();
+  c.fillStyle='#e9d9a8';c.fillRect(-s*.09,-h,s*.18,s);         // tape
+  c.strokeStyle='rgba(90,55,25,.5)';c.lineWidth=2;c.strokeRect(-h+4,-h+4,s-8,s-8);
+  // dents/cracks
+  c.strokeStyle='#6b4430';c.lineWidth=3;c.lineCap='round';
+  for(let i=0;i<b.dent;i++){const a=i*2.1+1,cx=Math.cos(a)*h*.35,cy=Math.sin(a)*h*.35;c.beginPath();c.moveTo(cx-h*.18,cy-h*.1);c.lineTo(cx,cy+h*.05);c.lineTo(cx+h*.15,cy-h*.12);c.moveTo(cx,cy+h*.05);c.lineTo(cx+h*.04,cy+h*.22);c.stroke()}
+  // strength dots
+  for(let i=0;i<b.max;i++){c.fillStyle=i<b.hp?'#e8433a':'rgba(0,0,0,.15)';c.beginPath();c.arc(-((b.max-1)*9)/2+i*9,h-12,3.5,0,6.28);c.fill()}
+  c.fillStyle='rgba(90,55,25,.55)';c.font=`700 ${Math.round(s*.2)}px Fredoka,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('?',s*.28,-s*.22);
+  if(b.peek){c.globalAlpha=.85;emoji(TOYS[g.toy][0],0,0,h*.9);c.globalAlpha=1}
+  c.restore()}
+function drawGlove(){const gl=g.glove;if(!gl)return;const b=gl.b,t=gl.t,k=t<.55?t/.55:1-(t-.55)/.45*.9;
+  const sx=WW/2,sy=WH+40,x=sx+(b.x-sx)*k,y=sy+(b.y+b.s*.15-sy)*k,a=Math.atan2(b.y-sy,b.x-sx);
+  c.save();c.strokeStyle='#ffd23f';c.lineWidth=14;c.lineCap='round';c.beginPath();c.moveTo(sx,sy);c.lineTo(x,y);c.stroke();
+  c.translate(x,y);c.rotate(a+Math.PI/2);const r=Math.min(46,b.s*.34);
+  c.fillStyle='#e8433a';c.beginPath();c.ellipse(0,0,r,r*1.1,0,0,6.28);c.fill();c.beginPath();c.ellipse(-r*.8,r*.2,r*.45,r*.55,-.4,0,6.28);c.fill();
+  c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(r*.3,-r*.4,r*.3,r*.2,-.5,0,6.28);c.fill();
+  c.fillStyle='#fff';rr(-r*.7,r*.8,r*1.4,r*.45,6);c.fill();c.restore()}
+function draw(){
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);c.setTransform(dpr*S,0,0,dpr*S,dpr*OX,dpr*OY);
+  drawRoom();
+  if(!g){for(const[i,dx]of[[0,-120],[1,0],[2,120]])drawBox({x:WW/2+dx,y:WH/2,s:100,hp:1,max:1,dent:0,open:false,tilt:(i-1)*.05,wig:i===1?(Math.sin(T*3)>.6?.3:0):0,shake:0,col:BOXC[i]});return}
+  for(const b of g.boxes)drawBox(b);
+  if(g.found){const b=g.found.b,t=g.found.t,k=Math.min(1,t/.5);
+    c.fillStyle=`rgba(255,240,150,${.5*k})`;c.beginPath();c.arc(b.x,b.y-b.s*.5*k,b.s*.6+Math.sin(T*6)*6,0,6.28);c.fill();
+    emoji(TOYS[g.toy][0],b.x,b.y-b.s*.5*k,b.s*(.5+.4*k))}
+  drawGlove();
+  for(const p of g.parts){c.globalAlpha=Math.max(0,Math.min(1,p.l*2));c.fillStyle=p.c;if(p.sq)c.fillRect(p.x,p.y,p.r*2,p.r);else{c.beginPath();c.arc(p.x,p.y,p.r,0,6.28);c.fill()}}c.globalAlpha=1;
+  for(const p of g.pops){c.globalAlpha=1-p.t/.6;c.font='700 30px Fredoka,sans-serif';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#9b1f18';c.fillStyle='#ffd23f';
+    c.strokeText(p.txt,p.x,p.y-p.t*50);c.fillText(p.txt,p.x,p.y-p.t*50)}c.globalAlpha=1;
+  // punches left
+  const n=g.punches,bw=Math.min(WW-40,360);c.fillStyle='rgba(31,35,64,.75)';rr(WW/2-bw/2,14,bw,56,16);c.fill();
+  c.fillStyle='#fff';c.font='700 18px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(`Punches left: ${n}`,WW/2,32);
+  const show=Math.min(n,14),gw=18;for(let i=0;i<show;i++){c.fillStyle=n<=3?'#ff7a6e':'#e8433a';c.beginPath();c.arc(WW/2+(i-(show-1)/2)*gw,54,6.5,0,6.28);c.fill()}
+  if(n>14){c.fillStyle='#fff';c.font='700 13px Fredoka,sans-serif';c.fillText('+'+(n-14),WW/2+bw/2-22,54)}}
+
+// ---------- input ----------
+cv.addEventListener('pointerdown',e=>{e.preventDefault();const b=cv.getBoundingClientRect();tap((e.clientX-b.left-OX)/S,(e.clientY-b.top-OY)/S)});
+addEventListener('keydown',e=>{if(!g||g.phase==='over'||!ov.hidden)return;if(e.key==='p'||e.key==='P')setPause(!paused)});
+go.addEventListener('click',()=>{ov.hidden=true;paused=false;newGame();tone(440,.1);go.blur()});
+
+// ---------- pause ----------
+const pz=$('pz'),pv=$('pv');$('pvP').textContent=ovP.textContent;
+function setPause(v){if(!g||g.phase==='over'||!ov.hidden)v=false;paused=v}
+pz.addEventListener('click',()=>{setPause(!paused);pz.blur()});$('pgo').addEventListener('click',()=>{setPause(false);$('pgo').blur()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+function syncPz(){const run=!!g&&g.phase!=='over'&&ov.hidden,t=paused&&run?'▶ Play':'❚❚ Pause';if(pz.textContent!==t)pz.textContent=t;pz.disabled=!run;
+  pz.setAttribute('aria-pressed',paused&&run);const sh=!(paused&&run);if(pv.hidden!==sh){pv.hidden=sh;if(!sh)$('pgo').focus()}}
+function loop(t){syncPz();const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
