@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ladder Jump</title>
+<meta name="claude:search" content="Ladder Jump is a timing game for kids. Help Gus the goat cross from one cliff to the other over a river full of crocodiles by jumping onto moving ladders. Ladders of different heights glide from right to left, and the one Gus lands on stops while the others keep moving. Arrow buttons set how far and how high Gus jumps. Endless levels that speed up every 10 levels, coins to collect and big touch controls for phones and tablets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eaf6ff,#17222b);--ink:light-dark(#1f2a33,#eef6fb);--rock:light-dark(#6b4a2f,#4a3220);--acc:#2f7fd6;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:Fredoka,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:700 19px Fredoka,sans-serif;min-height:52px;padding:0 28px;border:0;border-radius:16px;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 4px 0 #1d538f}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #1d538f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:760px;margin:0 auto;padding:16px}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-bottom:10px;border-radius:12px;background:rgba(0,0,0,.08);color:inherit;font-weight:700;text-decoration:none}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(36px,7vw,54px);color:var(--acc);text-shadow:0 3px 0 var(--rock)}
+.hud{display:flex;gap:8px;flex-wrap:wrap}
+.hud span{background:var(--rock);color:#fff1d6;border-radius:10px;padding:4px 12px;font-weight:700}
+.frame{position:relative;background:var(--rock);padding:12px;border-radius:22px;box-shadow:0 8px 0 #3a2615,inset 0 0 0 4px #8f6643}
+canvas{display:block;width:100%;height:clamp(300px,70vw,min(72vh,600px));border-radius:12px;background:#8fd3ff;touch-action:none;cursor:pointer}
+.over{position:absolute;inset:12px;display:grid;place-items:center;text-align:center;background:rgba(12,34,58,.78);color:#fff;border-radius:12px;padding:20px;overflow:auto}
+.over[hidden]{display:none}
+.over .big{font-size:clamp(36px,8vw,58px);color:var(--sun);text-shadow:0 3px 0 #1d538f}
+.over p{max-width:38ch;margin:10px auto 18px}
+.pad{display:flex;gap:8px;justify-content:center;margin-top:14px}
+.pad button{flex:1;max-width:84px;padding:0;font-size:24px;min-height:56px}
+.pad .kj{max-width:160px;font-size:21px;background:#ff5d8f;box-shadow:0 4px 0 #b8325e}
+#aim{margin:8px 0 0;text-align:center;font-weight:700;opacity:.85}
+#msg{min-height:2.8em;margin:12px 0 0;text-align:center;font-size:20px;font-weight:700}
+.pz{min-height:44px;padding:0 16px;font-size:16px}.pz:disabled{opacity:.45;cursor:default}
+footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
+</style>
+<main><a class="back" href="../index.html">← All games</a>
+<header>
+<h1>Ladder Jump</h1>
+<div class="hud"><span id="rd">Level 1</span><span id="sc">Score 0</span><span id="lv">♥♥♥</span><span id="hi">Best 0</span><button id="pz" class="pz" aria-pressed="false" disabled>❚❚ Pause</button></div>
+</header>
+<div class="frame">
+<canvas id="cv" aria-label="Ladder Jump game: moving ladders between two cliffs over a crocodile river"></canvas>
+<div class="over" id="ov">
+<div>
+<div class="big" id="ovT">Jump the ladders!</div>
+<p id="ovP">Help Gus the goat get to the other cliff. Ladders float across the croc river from right to left. Use the arrow buttons to make the jump longer, shorter, higher or lower, and the dotted line shows where Gus will go. Tap the game or the Jump button to jump. The ladder Gus lands on stops, but the others keep moving. Every 10 levels the ladders get faster, and after level 50 Gus's ladder keeps moving too! On a keyboard, use the arrow keys to aim and Space to jump.</p>
+<button id="go">Start</button>
+</div>
+</div>
+<div class="over" id="pv" hidden><div><div class="big">Paused</div><p id="pvP"></p><button id="pgo">▶ Keep playing</button></div></div>
+</div>
+<div class="pad" aria-label="Jump controls">
+<button id="kl" aria-label="Shorter jump">◀</button><button id="kd" aria-label="Lower jump">▼</button>
+<button id="kj" class="kj">Jump!</button>
+<button id="ku" aria-label="Higher jump">▲</button><button id="kr" aria-label="Longer jump">▶</button>
+</div>
+<p id="aim">Distance 3 of 5 · Height 2 of 4</p>
+<p id="msg" aria-live="polite"></p>
+<footer>Tap ❚❚ Pause to take a break (P on a keyboard). Grab coins on the ladders for bonus points.</footer>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),c=cv.getContext('2d'),$=i=>document.getElementById(i),
+ov=$('ov'),ovT=$('ovT'),ovP=$('ovP'),go=$('go'),msgEl=$('msg');
+const WH=560,TOP=220,WATER=405,CL=95,LW=58,GRAV=1500,VXS=[110,140,170,200,230],VYS=[660,720,780,840];
+let aimD=2,aimH=2;const VX=()=>VXS[aimD],VY=()=>VYS[aimH];
+let W=0,H=0,dpr=1,WW=700,S=1,OX=0,OY=0,best=0,g=null,last=0,paused=false,T=0,ac=null;
+try{best=+localStorage.getItem('ladderJumpBest')||0}catch(e){}
+const clouds=Array.from({length:5},(_,i)=>({x:i*220+Math.random()*80,y:40+Math.random()*90,s:.7+Math.random()*.6}));
+const crocs=Array.from({length:3},(_,i)=>({x:200+i*180,d:i%2?1:-1,v:18+i*6,snap:0,target:null}));
+
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
+  WW=Math.max(560,Math.min(900,WH*W/H));S=Math.min(W/WW,H/WH);OX=(W-WW*S)/2;OY=(H-WH*S)/2;
+  if(g&&g.p.on==='R'){g.p.x=WW-CL+30}}
+new ResizeObserver(size).observe(cv);size();
+
+// ---------- sound ----------
+function tone(f,d=.12,type='sine',v=.12,slide=0){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+
+// ---------- ladders ----------
+const speed=()=>45*(1+.5*Math.floor((g.lvl-1)/10));
+const rideAlong=()=>g.lvl>50;
+function makeLadder(x,prevTop){
+  let top;do{top=165+Math.round(Math.random()*6)*24}while(prevTop!=null&&Math.abs(top-prevTop)<20);
+  return{x,top,moving:true,coin:Math.random()<.3,bob:Math.random()*6.28,rise:1}}
+function fillLadders(){
+  g.ladders=[];let x=CL+80,prev=null;
+  while(x<WW+60){const l=makeLadder(x,prev);prev=l.top;g.ladders.push(l);x+=gapNext()}
+  g.spawnGap=gapNext();g.lastX=g.ladders[g.ladders.length-1].x}
+const SPAWN=()=>WW+60,GONE=()=>-60;
+const gapNext=()=>125+Math.random()*95;
+function updateLadders(dt){
+  const v=speed();
+  for(const l of g.ladders){l.bob+=dt*2;if(l.moving)l.x=Math.max(GONE(),l.x-v*dt);
+    if(l.x<=GONE()&&l!==g.p.on)l.rise-=dt*1.6;else if(l.rise<1)l.rise=Math.min(1,l.rise+dt*1.4)}
+  g.lastX-=v*dt;
+  if(g.lastX<=SPAWN()-g.spawnGap){const prev=g.ladders.length?g.ladders[g.ladders.length-1].top:null;
+    const l=makeLadder(SPAWN(),prev);g.ladders.push(l);g.lastX=l.x;g.spawnGap=gapNext()}
+  g.ladders=g.ladders.filter(l=>l.rise>0||l===g.p.on)}
+
+// ---------- game state ----------
+function say(t){msgEl.textContent=t}
+function hud(){$('rd').textContent='Level '+(g?g.lvl:1);$('sc').textContent='Score '+(g?g.score:0);
+  $('lv').textContent=g?('♥'.repeat(g.lives)+'♡'.repeat(3-g.lives)):'♥♥♥';$('hi').textContent='Best '+best}
+function newGame(){g={lvl:1,score:0,lives:3,phase:'play',parts:[],wait:0,next:null,shake:0,splash:null};startLevel();hud()}
+function toStart(){g.p={x:CL-32,y:TOP,vx:0,vy:0,on:'L',air:false,face:1,squash:0}}
+function startLevel(){fillLadders();toStart();g.phase='play';
+  say(g.lvl===1?'Aim with the arrows, then tap to jump onto a ladder!':
+    g.lvl===2?'Level 2: tall and short ladders. Time your jump!':
+    g.lvl===51?'Level 51: now Gus\'s ladder keeps moving too! Hurry!':
+    g.lvl%10===1?`Level ${g.lvl}: the ladders got faster!`:`Level ${g.lvl}: jump across!`)}
+function jump(){
+  if(!g||paused||g.phase!=='play'||g.p.air)return;
+  const p=g.p;if(p.on&&p.on.x!=null)p.on.moving=true;
+  p.on=null;p.air=true;p.vx=VX();p.vy=-VY();p.squash=.15;tone(420,.12,'triangle',.09,1.6)}
+function landOn(l){const p=g.p;p.air=false;p.on=l;p.vy=0;p.y=l.top;p.squash=.2;l.moving=rideAlong();g.score+=10;
+  tone(620,.08,'square',.05);puff(p.x,p.y,'#fff4d6',6);
+  if(l.coin){l.coin=false;grabCoin(p.x,p.y-60)}hud()}
+function grabCoin(x,y){g.score+=25;tone(990,.1,'sine',.1);setTimeout(()=>tone(1320,.12,'sine',.08),70);puff(x,y,'#ffd23f',14);say('Coin! +25');hud()}
+function levelDone(){const p=g.p;p.air=false;p.on='R';p.y=TOP;p.vy=0;p.squash=.2;g.phase='wait';
+  const bonus=100+g.lives*20;g.score+=bonus;for(let i=0;i<4;i++)setTimeout(()=>tone(520+i*130,.12,'triangle',.1),i*90);confetti();hud();
+  say(`Made it across! +${bonus}`);later(1.6,()=>{g.lvl++;hud();startLevel()})}
+function later(s,fn){g.wait=s;g.next=fn}
+function splash(){const p=g.p;g.phase='wait';g.lives--;g.shake=.35;g.splash={x:p.x,t:0};
+  tone(220,.35,'sine',.12,.4);setTimeout(()=>tone(140,.25,'sawtooth',.05,.6),120);
+  for(let i=0;i<22;i++){const a=-Math.PI*(.15+Math.random()*.7),v=80+Math.random()*160;g.parts.push({x:p.x,y:WATER,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:.9,c:i%2?'#bfe9ff':'#fff',r:2+Math.random()*4})}
+  let near=crocs[0];for(const k of crocs)if(Math.abs(k.x-p.x)<Math.abs(near.x-p.x))near=k;near.target=p.x;
+  if(navigator.vibrate)try{navigator.vibrate(90)}catch(e){}hud();
+  if(g.lives<=0){say('Splash! The crocs want a turn.');later(1.4,()=>end(false));return}
+  say('Splash! A croc chased Gus back to the cliff.');
+  later(1.5,()=>{g.splash=null;for(const l of g.ladders)l.moving=true;toStart();g.phase='play';say('Try again! Tap to jump.')})}
+function end(won){g.phase='over';const nb=g.score>best;if(nb){best=g.score;try{localStorage.setItem('ladderJumpBest',best)}catch(e){}}
+  hud();ovT.textContent=won?(nb?'Cliff champion! New best!':'Cliff champion!'):(nb?'New best!':'Splash!');
+  ovP.textContent=`Gus reached level ${g.lvl} and scored ${g.score}.`;
+  go.textContent='Play again';ov.hidden=false;go.focus()}
+
+// ---------- player physics ----------
+function updatePlayer(dt){
+  const p=g.p;p.squash=Math.max(0,p.squash-dt);
+  if(!p.air){if(p.on&&p.on.x!=null){p.x=p.on.x;if(p.x<=CL+12){toStart();g.p.squash=.2;say('Gus\'s ladder floated back to the start. Jump again!');tone(300,.12,'triangle',.07,1.4)}}return}
+  const py=p.y;p.x+=p.vx*dt;p.vy+=GRAV*dt;p.y+=p.vy*dt;
+  for(const l of g.ladders)if(l.coin&&Math.hypot(l.x-p.x,l.top-60-(p.y-22))<30){l.coin=false;grabCoin(l.x,l.top-60)}
+  const edge=WW-CL;
+  if(p.x>=edge-14){
+    if(p.y>=TOP&&p.y<=TOP+46){p.x=Math.min(WW-28,Math.max(p.x,edge+18));levelDone();return}
+    if(p.y>TOP+46&&p.vx>0){p.vx=-70;p.x=edge-16;tone(180,.1,'square',.06)}}
+  if(p.vy>0){let hit=null;
+    for(const l of g.ladders)if(py<=l.top&&p.y>=l.top&&Math.abs(p.x-l.x)<=LW/2+12&&l.rise>.85){if(!hit||l.top<hit.top)hit=l}
+    if(hit){landOn(hit);return}}
+  if(p.y>=WATER+6){p.y=WATER+6;splash()}}
+
+// ---------- particles ----------
+function puff(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=30+Math.random()*80;g.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,l:.6,c:col,r:2+Math.random()*3})}}
+function confetti(){const cols=['#ffd23f','#ff5d8f','#7ff3ff','#8ce26b','#fff'];for(let i=0;i<50;i++)g.parts.push({x:WW/2+(Math.random()-.5)*WW*.7,y:-10,vx:(Math.random()-.5)*60,vy:60+Math.random()*140,l:2.4,c:cols[i%5],r:3+Math.random()*3,sq:1})}
+
+// ---------- update ----------
+function update(dt){
+  for(const cl of clouds){cl.x-=dt*8*cl.s;if(cl.x<-140)cl.x=WW+100}
+  for(const k of crocs){
+    if(k.target!=null){const d=k.target-k.x;k.d=Math.sign(d)||1;k.x+=Math.sign(d)*Math.min(Math.abs(d),160*dt);if(Math.abs(d)<4){k.snap=.8;k.target=null}}
+    else{k.x+=k.d*k.v*dt;if(k.x<CL+40){k.x=CL+40;k.d=1}if(k.x>WW-CL-40){k.x=WW-CL-40;k.d=-1}}
+    k.snap=Math.max(0,k.snap-dt)}
+  if(!g){T+=dt;return}
+  g.shake=Math.max(0,g.shake-dt);
+  for(const p of g.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.sq)p.vy+=220*dt;p.l-=dt}g.parts=g.parts.filter(p=>p.l>0);
+  if(paused||g.phase==='over')return;
+  T+=dt;
+  if(g.splash)g.splash.t+=dt;
+  if(g.wait>0){g.wait-=dt;if(g.wait<=0&&g.next){const f=g.next;g.next=null;f()}}
+  updateLadders(dt);
+  if(g.phase==='play')updatePlayer(dt)}
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function drawSky(){
+  const gr=c.createLinearGradient(0,-200,0,WATER);gr.addColorStop(0,'#5fb8f5');gr.addColorStop(1,'#cdeeff');
+  c.fillStyle=gr;c.fillRect(-1000,-1000,WW+2000,WATER+1000);
+  c.fillStyle='#ffe066';c.beginPath();c.arc(WW*.78,70,34,0,6.28);c.fill();
+  c.fillStyle='rgba(255,224,102,.3)';c.beginPath();c.arc(WW*.78,70,48+Math.sin(T*2)*3,0,6.28);c.fill();
+  c.fillStyle='rgba(255,255,255,.92)';
+  for(const cl of clouds){const s=cl.s*26;c.beginPath();c.arc(cl.x,cl.y,s,0,6.28);c.arc(cl.x+s,cl.y-s*.4,s*1.1,0,6.28);c.arc(cl.x+s*2.1,cl.y,s*.9,0,6.28);c.fill()}
+  // far hills
+  c.fillStyle='#9fd49a';c.beginPath();c.moveTo(-1000,WATER);
+  for(let x=-40;x<=WW+40;x+=40)c.lineTo(x,WATER-60-Math.sin(x*.012)*28-Math.sin(x*.031)*12);
+  c.lineTo(WW+1000,WATER);c.fill()}
+function drawWaterBack(){
+  const gr=c.createLinearGradient(0,WATER,0,WH+200);gr.addColorStop(0,'#2b9ad8');gr.addColorStop(1,'#16609a');
+  c.fillStyle=gr;c.fillRect(-1000,WATER,WW+2000,1000)}
+function drawWaterFront(){
+  c.fillStyle='rgba(43,154,216,.85)';c.beginPath();c.moveTo(-1000,WATER+40);
+  for(let x=-20;x<=WW+20;x+=10)c.lineTo(x,WATER+4+Math.sin(x*.05+T*2.2)*4);c.lineTo(WW+1000,WATER+4);c.lineTo(WW+1000,WH+1000);c.lineTo(-1000,WH+1000);c.fill();
+  c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=3;c.beginPath();
+  for(let x=-20;x<=WW+20;x+=10){const y=WATER+4+Math.sin(x*.05+T*2.2)*4;x>-20?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+  c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;
+  for(let i=0;i<6;i++){const x=((i*170+T*20)%(WW+100))-50,y=WATER+40+i%3*22;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+12,y-6,x+24,y);c.stroke()}}
+function drawCroc(k){
+  const x=k.x,y=WATER+8,d=k.d,open=k.snap>0?Math.sin(k.snap*Math.PI/.8*2)*.5+.5:0;
+  c.save();c.translate(x,y);c.scale(d,1);
+  c.fillStyle='#3f9b4a';
+  // back bumps
+  for(let i=0;i<4;i++){c.beginPath();c.arc(-22-i*14,2,7,Math.PI,0);c.fill()}
+  // head + snout
+  c.beginPath();c.ellipse(4,0,20,12,0,Math.PI,0);c.fill();
+  c.save();c.translate(18,-2);c.rotate(-open*.5);c.beginPath();c.roundRect(0,-8,30,9,5);c.fill();
+  if(open>.1){c.fillStyle='#fff';for(let i=0;i<4;i++){c.beginPath();c.moveTo(6+i*6,1);c.lineTo(9+i*6,5);c.lineTo(12+i*6,1);c.fill()}}
+  c.fillStyle='#2c7236';c.beginPath();c.arc(26,-6,1.8,0,6.28);c.fill();c.restore();
+  // eyes
+  for(const ex of[-2,10]){c.fillStyle='#3f9b4a';c.beginPath();c.arc(ex,-11,7,0,6.28);c.fill();
+    c.fillStyle='#fff';c.beginPath();c.arc(ex,-12,5,0,6.28);c.fill();c.fillStyle='#1d1b22';c.beginPath();c.arc(ex+1.5,-12,2.4,0,6.28);c.fill()}
+  c.restore()}
+function drawCliff(left){
+  const x0=left?-1000:WW-CL,x1=left?CL:WW+1000;
+  c.fillStyle='#8a5a36';c.fillRect(x0,TOP,x1-x0,WH+1000);
+  c.fillStyle='#74492a';const ex=left?CL:WW-CL;
+  for(let i=0;i<6;i++){const yy=TOP+30+i*34,xx=ex+(left?-1:1)*(10+(i%2)*14);c.beginPath();c.ellipse(xx,yy,9,5,0,0,6.28);c.fill()}
+  c.fillStyle='#a06a42';c.fillRect(left?ex-8:ex,TOP,8,WH);
+  c.fillStyle='#5cb84a';rr(x0,TOP-10,x1-x0+(left?6:-6)+(left?0:6),18,8);c.fill();
+  c.fillStyle='#7bd15f';for(let x=left?-20:WW-CL+4;x<(left?CL:WW+20);x+=14){c.beginPath();c.moveTo(x,TOP-8);c.lineTo(x+5,TOP-18);c.lineTo(x+10,TOP-8);c.fill()}
+  if(!left){const fx=WW-CL/2+6,fy=TOP-70;c.fillStyle='#5b3a33';c.fillRect(fx,fy,4,62);c.fillStyle='#ff5d8f';c.beginPath();c.moveTo(fx+4,fy);c.lineTo(fx+30,fy+10+Math.sin(T*5)*2);c.lineTo(fx+4,fy+20);c.fill()}}
+function drawLadder(l,here){
+  const x=l.x,hw=LW/2-6,bob=l.moving?Math.sin(l.bob)*1.5:0,top=l.top+(1-l.rise)*(WATER+20-l.top),t=top+bob;
+  c.fillStyle='rgba(0,0,0,.12)';c.fillRect(x-hw+4,t+4,hw*2,WH+100-t);
+  c.fillStyle='#b9773a';c.fillRect(x-hw,t,7,WH+100-t);c.fillRect(x+hw-7,t,7,WH+100-t);
+  c.fillStyle='#d79a55';for(let y=t+20;y<WH+100;y+=22)c.fillRect(x-hw+5,y,hw*2-10,6);
+  c.fillStyle=here?'#ffcf5a':'#e7b06a';rr(x-LW/2,t-8,LW,12,5);c.fill();
+  c.strokeStyle=here?'#fff3b0':'#8a5226';c.lineWidth=here?3:2;c.stroke();
+  if(l.coin){const cy=top-60+Math.sin(T*4+l.bob)*4,sx=Math.abs(Math.cos(T*3+l.bob));
+    c.fillStyle='#ffd23f';c.strokeStyle='#d99a00';c.lineWidth=3;c.beginPath();c.ellipse(x,cy,11*Math.max(.25,sx),11,0,0,6.28);c.fill();c.stroke();
+    c.fillStyle='#fff6c2';c.beginPath();c.ellipse(x-3*sx,cy-3,3*sx,3,0,0,6.28);c.fill()}}
+function drawGoat(x,y,air,face,sq){
+  c.save();c.translate(x,y);if(sq>0)c.scale(1+sq,1-sq*.8);
+  c.fillStyle='rgba(0,0,0,.18)';if(!air){c.beginPath();c.ellipse(0,0,20,4,0,0,6.28);c.fill()}
+  // legs
+  c.strokeStyle='#4a3a35';c.lineWidth=5;c.lineCap='round';c.beginPath();
+  if(air){c.moveTo(-10,-14);c.lineTo(-16,-6);c.moveTo(-4,-14);c.lineTo(-8,-5);c.moveTo(8,-14);c.lineTo(14,-7);c.moveTo(13,-15);c.lineTo(20,-10)}
+  else{for(const lx of[-12,-5,7,13]){c.moveTo(lx,-14);c.lineTo(lx,-1)}}c.stroke();
+  // body
+  c.fillStyle='#fbf6ee';c.beginPath();c.ellipse(0,-22,19,12,0,0,6.28);c.fill();c.strokeStyle='#d9cfc2';c.lineWidth=2;c.stroke();
+  c.fillStyle='#fbf6ee';c.beginPath();c.arc(-19,-27,5,0,6.28);c.fill();
+  // head
+  c.save();c.translate(17,-36);
+  c.strokeStyle='#a78a6a';c.lineWidth=4;c.beginPath();c.moveTo(-4,-8);c.quadraticCurveTo(-12,-20,-16,-10);c.moveTo(2,-9);c.quadraticCurveTo(-4,-22,-8,-14);c.stroke();
+  c.fillStyle='#fbf6ee';c.beginPath();c.ellipse(2,0,10,9,0,0,6.28);c.fill();c.strokeStyle='#d9cfc2';c.lineWidth=2;c.stroke();
+  c.fillStyle='#ffd2dc';c.beginPath();c.ellipse(9,4,5,4,0,0,6.28);c.fill();
+  c.fillStyle='#e8dccd';c.beginPath();c.ellipse(-8,-2,6,3,-.5,0,6.28);c.fill();
+  c.fillStyle='#1d1b22';c.beginPath();c.arc(4,-3,2.4,0,6.28);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(4.8,-3.8,.9,0,6.28);c.fill();
+  c.fillStyle='#e8dccd';c.beginPath();c.moveTo(4,8);c.lineTo(8,8);c.lineTo(5,15);c.fill();
+  c.restore();c.restore()}
+function drawArc(){
+  const p=g.p;let x=p.x,y=p.y,vx=VX(),vy=-VY();const dt=1/30;
+  for(let i=0;i<60;i++){vy+=GRAV*dt;x+=vx*dt;y+=vy*dt;if(y>WATER||x>WW-CL+20)break;
+    if(i%2)continue;c.fillStyle=`rgba(255,255,255,${.85-i*.008})`;c.beginPath();c.arc(x,y-20,3.2,0,6.28);c.fill()}}
+function draw(){
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  let sx=0;if(g&&g.shake>0)sx=Math.sin(T*60)*5*g.shake/.35;
+  c.setTransform(dpr*S,0,0,dpr*S,dpr*(OX+sx),dpr*(OY+60*S));
+  drawSky();drawWaterBack();
+  for(const k of crocs)drawCroc(k);
+  drawWaterFront();drawCliff(true);drawCliff(false);
+  if(g){const here=g.p.on&&g.p.on.x!=null?g.p.on:null;
+    for(const l of g.ladders)if(l!==here)drawLadder(l,false);
+    if(here)drawLadder(here,true);c.save();c.beginPath();c.rect(CL,0,WW-2*CL,WH+1000);c.clip();drawWaterFront();c.restore()}
+  if(g){
+    if(g.phase==='play'&&!g.p.air&&!paused)drawArc();
+    if(!(g.splash&&g.phase!=='play'))drawGoat(g.p.x,g.p.y,g.p.air,1,g.p.squash);
+    if(g.splash){const t=g.splash.t;c.strokeStyle=`rgba(255,255,255,${Math.max(0,1-t)})`;c.lineWidth=3;c.beginPath();c.ellipse(g.splash.x,WATER+8,10+t*60,4+t*12,0,0,6.28);c.stroke()}
+    for(const p of g.parts){c.globalAlpha=Math.max(0,Math.min(1,p.l*1.5));c.fillStyle=p.c;
+      if(p.sq)c.fillRect(p.x,p.y,p.r*2,p.r);else{c.beginPath();c.arc(p.x,p.y,p.r,0,6.28);c.fill()}}
+    c.globalAlpha=1}
+  else drawGoat(CL-32,TOP,false,1,0);
+  c.font='700 22px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.strokeStyle='rgba(40,25,10,.6)';c.lineWidth=4;
+  c.strokeText('Start',CL/2-8,TOP+40);c.fillText('Start',CL/2-8,TOP+40);
+  c.strokeText('Finish',WW-CL/2+8,TOP+40);c.fillText('Finish',WW-CL/2+8,TOP+40)}
+
+// ---------- input ----------
+cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+addEventListener('keydown',e=>{
+  if(!g||g.phase==='over'||!ov.hidden)return;
+  if(e.key==='p'||e.key==='P'){setPause(!paused);return}
+  const k={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'u',w:'u',W:'u',ArrowDown:'d',s:'d',S:'d'}[e.key];
+  if(k){e.preventDefault();aim(k);return}
+  if((e.key===' '||e.key==='Enter')&&(document.activeElement===document.body||document.activeElement===cv||document.activeElement===$('kj'))){e.preventDefault();jump()}});
+function aim(k){if(k==='l')aimD=Math.max(0,aimD-1);if(k==='r')aimD=Math.min(VXS.length-1,aimD+1);
+  if(k==='d')aimH=Math.max(0,aimH-1);if(k==='u')aimH=Math.min(VYS.length-1,aimH+1);showAim();tone(500+aimD*60+aimH*40,.05,'sine',.05)}
+function showAim(){$('aim').textContent=`Distance ${aimD+1} of ${VXS.length} · Height ${aimH+1} of ${VYS.length}`}
+for(const[id,k]of[['kl','l'],['kr','r'],['ku','u'],['kd','d']])$(id).addEventListener('click',e=>{aim(k);e.currentTarget.blur()});
+$('kj').addEventListener('pointerdown',e=>{e.preventDefault();jump()});$('kj').addEventListener('click',e=>{if(e.detail===0)jump()});showAim();
+go.addEventListener('click',()=>{ov.hidden=true;paused=false;newGame();tone(440,.1);go.blur()});
+
+// ---------- pause ----------
+const pz=$('pz'),pv=$('pv');$('pvP').textContent=ovP.textContent;
+function setPause(v){if(!g||g.phase==='over'||!ov.hidden)v=false;paused=v}
+pz.addEventListener('click',()=>{setPause(!paused);pz.blur()});$('pgo').addEventListener('click',()=>{setPause(false);$('pgo').blur()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+function syncPz(){const run=!!g&&g.phase!=='over'&&ov.hidden,t=paused&&run?'▶ Play':'❚❚ Pause';if(pz.textContent!==t)pz.textContent=t;pz.disabled=!run;
+  pz.setAttribute('aria-pressed',paused&&run);const sh=!(paused&&run);if(pv.hidden!==sh){pv.hidden=sh;if(!sh)$('pgo').focus()}}
+function loop(t){syncPz();const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

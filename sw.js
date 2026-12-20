@@ -1,7 +1,7 @@
 // Polaris Play offline support. Change VERSION whenever you add or update a game.
-const VERSION = 'polaris-play-v1';
+const VERSION = 'polaris-play-v7';
 const FILES = ['./', './index.html', './privacy.html', './manifest.json',
-  './games/soap-pop.html', './games/river-run.html',
+  './games/soap-pop.html', './games/river-run.html', './games/lava-hop.html', './games/ladder-jump.html', './games/bug-bonk.html',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

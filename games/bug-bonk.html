@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bug Bonk</title>
+<meta name="claude:search" content="Bug Bonk is a tap game for kids. Baby Bo sits in a sunny backyard holding a wooden stick, and silly mosquitoes pop up from the flowers. Tap a mosquito to bonk it with the stick before it buzzes over for a bite. Endless levels, bugs speed up every 10 levels, and every 25 levels you can pick a stick upgrade. Like whack-a-mole with bugs, for phones and tablets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4fbe8,#18231a);--ink:light-dark(#22301f,#eef8e8);--rock:light-dark(#5a7a2e,#3c5420);--acc:#ff8a1f;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:Fredoka,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:700 19px Fredoka,sans-serif;min-height:52px;padding:0 28px;border:0;border-radius:16px;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 4px 0 #b35a08}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #b35a08}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:760px;margin:0 auto;padding:16px}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-bottom:10px;border-radius:12px;background:rgba(0,0,0,.08);color:inherit;font-weight:700;text-decoration:none}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(36px,7vw,54px);color:var(--acc);text-shadow:0 3px 0 var(--rock)}
+.hud{display:flex;gap:8px;flex-wrap:wrap}
+.hud span{background:var(--rock);color:#f6ffe6;border-radius:10px;padding:4px 12px;font-weight:700}
+.frame{position:relative;background:var(--rock);padding:12px;border-radius:22px;box-shadow:0 8px 0 #2e4214,inset 0 0 0 4px #7d9f46}
+canvas{display:block;width:100%;height:clamp(340px,80vw,min(72vh,620px));border-radius:12px;background:#9be07a;touch-action:none;cursor:crosshair}
+.over{position:absolute;inset:12px;display:grid;place-items:center;text-align:center;background:rgba(24,46,16,.8);color:#fff;border-radius:12px;padding:20px;overflow:auto}
+.over[hidden]{display:none}
+.over .big{font-size:clamp(36px,8vw,58px);color:var(--sun);text-shadow:0 3px 0 #b35a08}
+.over p{max-width:38ch;margin:10px auto 18px}
+.ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:10px;max-width:560px;margin:0 auto 12px}
+.ups button{min-height:84px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#fff;color:#2b3a20;box-shadow:0 4px 0 #b35a08;font-size:18px}
+.ups button small{font:500 14px/1.3 Fredoka,sans-serif;opacity:.85}
+.ups button b{font-size:13px;color:#b35a08}
+.skip{background:rgba(255,255,255,.18);box-shadow:none;min-height:44px;font-size:16px}
+#msg{min-height:2.8em;margin:12px 0 0;text-align:center;font-size:20px;font-weight:700}
+.pz{min-height:44px;padding:0 16px;font-size:16px}.pz:disabled{opacity:.45;cursor:default}
+footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
+</style>
+<main><a class="back" href="../index.html">← All games</a>
+<header>
+<h1>Bug Bonk</h1>
+<div class="hud"><span id="rd">Level 1</span><span id="sc">Score 0</span><span id="lv">♥♥♥</span><span id="hi">Best 0</span><button id="pz" class="pz" aria-pressed="false" disabled>❚❚ Pause</button></div>
+</header>
+<div class="frame">
+<canvas id="cv" aria-label="Bug Bonk game: a baby with a stick in a backyard full of mosquitoes"></canvas>
+<div class="over" id="ov">
+<div>
+<div class="big" id="ovT">Bonk the bugs!</div>
+<p id="ovP">Mosquitoes keep popping up around Baby Bo! Tap a mosquito and Bo bonks it with the wooden stick. Get them before they buzz over for a bite, or Bo loses a heart. Clear a level to win a heart back. Every 10 levels the bugs get faster, and every 25 levels you can pick a stick upgrade.</p>
+<button id="go">Start</button>
+</div>
+</div>
+<div class="over" id="up" hidden>
+<div>
+<div class="big">Stick upgrade!</div>
+<p id="upP">Bo bonked 25 levels of bugs. Pick a new trick for the stick.</p>
+<div class="ups" id="ups"></div>
+<button class="skip" id="skip">Keep my stick</button>
+</div>
+</div>
+<div class="over" id="pv" hidden><div><div class="big">Paused</div><p id="pvP"></p><button id="pgo">▶ Keep playing</button></div></div>
+</div>
+<p id="msg" aria-live="polite"></p>
+<footer>Tap ❚❚ Pause to take a break (P on a keyboard). Each bug bonked is 10 points.</footer>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),c=cv.getContext('2d'),$=i=>document.getElementById(i),
+ov=$('ov'),ovT=$('ovT'),ovP=$('ovP'),go=$('go'),msgEl=$('msg'),upEl=$('up');
+const WH=560,GROUND=300;
+let W=0,H=0,dpr=1,WW=640,S=1,OX=0,OY=0,best=0,g=null,last=0,paused=false,T=0,ac=null;
+try{best=+localStorage.getItem('bugBonkBest')||0}catch(e){}
+const UPS={
+  long:{name:'Long Stick',icon:'📏',info:'Bonk bugs from farther away',max:3},
+  double:{name:'Double Bonk',icon:'✨',info:'Each bonk also gets a bug nearby',max:3},
+  slow:{name:'Sleepy Leaf',icon:'🍃',info:'Bugs fly slower and wait longer',max:3},
+  gold:{name:'Golden Stick',icon:'⭐',info:'Every bug is worth double points',max:1}};
+const STICK={none:'#a8743f',long:'#c58b4a',double:'#9b6bd6',slow:'#5bb84a',gold:'#f2b705'};
+
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
+  WW=Math.max(460,Math.min(900,WH*W/H));S=Math.min(W/WW,H/WH);OX=(W-WW*S)/2;OY=(H-WH*S)/2;if(g)layoutSpots()}
+new ResizeObserver(size).observe(cv);size();
+// flower spots where bugs pop up
+let spots=[];
+function layoutSpots(){spots=[];const cols=Math.max(3,Math.round(WW/150)),rows=[GROUND+20,GROUND+110];
+  rows.forEach((y,ri)=>{for(let i=0;i<cols;i++){const x=WW*(i+.5+(ri?.5:0))/(cols+(ri?.5:0));
+    if(ri&&Math.abs(x-WW/2)<90)continue;spots.push({x,y:y+(i%2)*14,hue:['#ff5d8f','#ffd23f','#7fb8ff','#ff8a1f','#c38bff'][(i+ri*2)%5]})}})}
+layoutSpots();
+
+// ---------- sound ----------
+function tone(f,d=.12,type='sine',v=.12,slide=0){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+
+// ---------- rules ----------
+const tier=()=>1+.5*Math.floor((g.lvl-1)/10);           // bug speed: +0.5x every 10 levels
+const slowK=()=>Math.pow(.8,g.ups.slow||0);
+const bugSpeed=()=>tier()*slowK();
+const goal=()=>6+Math.min(10,Math.floor(g.lvl/2));
+const maxBugs=()=>Math.min(6,2+Math.floor(g.lvl/4));
+const reachR=()=>48*(1+.3*(g.ups.long||0));
+const babyPos=()=>({x:WW/2,y:GROUND+150});
+
+function say(t){msgEl.textContent=t}
+function hud(){$('rd').textContent='Level '+(g?g.lvl:1);$('sc').textContent='Score '+(g?g.score:0);
+  $('lv').textContent=g?('♥'.repeat(g.lives)+'♡'.repeat(3-g.lives)):'♥♥♥';$('hi').textContent='Best '+best}
+function newGame(){g={lvl:1,score:0,lives:3,phase:'play',bugs:[],parts:[],pops:[],spawnT:.6,swing:null,ups:{},stick:'none',got:0,wait:0,next:null,ouch:0};layoutSpots();startLevel();hud()}
+function startLevel(){g.bugs=[];g.got=0;g.spawnT=.8;g.phase='play';
+  say(g.lvl===1?'Tap the mosquitoes to bonk them!':g.lvl%10===1?`Level ${g.lvl}: the bugs got faster!`:`Level ${g.lvl}: bonk ${goal()} bugs!`)}
+function spawn(){
+  const free=spots.filter(s=>!g.bugs.some(b=>b.spot===s&&b.state==='pop'));if(!free.length)return;
+  const s=free[Math.floor(Math.random()*free.length)];
+  g.bugs.push({spot:s,x:s.x,y:s.y,state:'pop',t:0,life:(4.2+Math.random()*1.5)/slowK()*Math.max(.55,1/Math.sqrt(tier())),
+    ph:Math.random()*6.28,ax:s.x,ay:s.y-60-Math.random()*90,size:1.25+Math.random()*.3,dir:1});
+  tone(900+Math.random()*200,.15,'sawtooth',.02,1.2)}
+function later(s,fn){g.wait=s;g.next=fn}
+
+// ---------- bonk ----------
+function tap(x,y){
+  if(!g||paused||g.phase!=='play')return;
+  g.swing={x,y,t:0};
+  const R=reachR();let hit=null,bd=1e9;
+  for(const b of g.bugs){if(b.state==='gone')continue;const d=Math.hypot(b.x-x,b.y-y);if(d<R*b.size&&d<bd){bd=d;hit=b}}
+  if(!hit){tone(240,.08,'triangle',.05,.6);return}
+  squash(hit);
+  if(g.ups.double){let n=g.ups.double;const others=g.bugs.filter(b=>b.state!=='gone'&&b!==hit).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+    for(const b of others){if(n<=0||Math.hypot(b.x-x,b.y-y)>170)break;squash(b);n--}}
+  if(g.got>=goal())levelDone()}
+function squash(b){b.state='gone';g.got++;const pts=10*(g.ups.gold?2:1);g.score+=pts;
+  tone(520,.06,'square',.06);setTimeout(()=>tone(780,.08,'triangle',.07),40);
+  for(let i=0;i<10;i++){const a=i/10*6.28;g.parts.push({x:b.x,y:b.y,vx:Math.cos(a)*120,vy:Math.sin(a)*120,l:.45,c:i%2?'#ffd23f':'#fff',r:3,star:i%2})}
+  g.pops.push({x:b.x,y:b.y,t:0,txt:pts>10?'+20':'Bonk!'});hud()}
+function bite(b){b.state='gone';g.lives--;g.ouch=.8;tone(300,.25,'sawtooth',.06,.5);
+  if(navigator.vibrate)try{navigator.vibrate(70)}catch(e){}
+  hud();if(g.lives<=0){g.phase='wait';say('Bzzz! Too many bites.');later(1.2,()=>end());return}
+  say('Ouch, a bite! Bonk them faster!')}
+function levelDone(){g.phase='wait';const bonus=50;g.score+=bonus;if(g.lives<3)g.lives++;
+  for(const b of g.bugs)if(b.state!=='gone'){b.state='flee'}
+  for(let i=0;i<4;i++)setTimeout(()=>tone(520+i*130,.12,'triangle',.1),i*90);confetti();hud();
+  say(`Level ${g.lvl} clear! +${bonus}`);
+  later(1.5,()=>{if(g.lvl%25===0)offerUpgrade();else{g.lvl++;hud();startLevel()}})}
+function offerUpgrade(){g.phase='upgrade';const opts=Object.keys(UPS).filter(k=>(g.ups[k]||0)<UPS[k].max);
+  $('upP').textContent=`Bo bonked ${g.lvl} levels of bugs. Pick a new trick for the stick.`;
+  $('ups').innerHTML='';
+  for(const k of opts){const u=UPS[k],bt=document.createElement('button');
+    const lvl=(g.ups[k]||0)+1;bt.innerHTML=`<span></span><small></small><b></b>`;
+    bt.children[0].textContent=u.icon+' '+u.name;bt.children[1].textContent=u.info;bt.children[2].textContent=u.max>1?`Level ${lvl} of ${u.max}`:'';
+    bt.addEventListener('click',()=>{g.ups[k]=lvl;g.stick=k;closeUp(u.name+'! ')});$('ups').appendChild(bt)}
+  upEl.hidden=false;($('ups').firstChild||$('skip')).focus()}
+function closeUp(t){upEl.hidden=true;g.lvl++;hud();startLevel();if(t)say(t+`Level ${g.lvl}: bonk ${goal()} bugs!`);tone(660,.15,'triangle',.1,1.5)}
+$('skip').addEventListener('click',()=>closeUp(''));
+function end(){g.phase='over';const nb=g.score>best;if(nb){best=g.score;try{localStorage.setItem('bugBonkBest',best)}catch(e){}}
+  hud();ovT.textContent=nb?'New best!':'Bzzz!';ovP.textContent=`Baby Bo reached level ${g.lvl} and scored ${g.score}.`;
+  go.textContent='Play again';ov.hidden=false;go.focus()}
+function confetti(){const cols=['#ffd23f','#ff5d8f','#7ff3ff','#8ce26b','#fff'];for(let i=0;i<40;i++)g.parts.push({x:WW/2+(Math.random()-.5)*WW*.7,y:-40,vx:(Math.random()-.5)*60,vy:60+Math.random()*140,l:2.2,c:cols[i%5],r:3+Math.random()*3,sq:1})}
+
+// ---------- update ----------
+function update(dt){
+  T+=dt;
+  if(!g)return;
+  for(const p of g.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.sq)p.vy+=200*dt;p.l-=dt}g.parts=g.parts.filter(p=>p.l>0);
+  if(paused||g.phase==='over'||g.phase==='upgrade')return;
+  for(const p of g.pops)p.t+=dt;g.pops=g.pops.filter(p=>p.t<.7);
+  if(g.swing){g.swing.t+=dt;if(g.swing.t>.22)g.swing=null}
+  g.ouch=Math.max(0,g.ouch-dt);
+  if(g.wait>0){g.wait-=dt;if(g.wait<=0&&g.next){const f=g.next;g.next=null;f()}}
+  const sp=bugSpeed(),bp=babyPos();
+  for(const b of g.bugs){
+    if(b.state==='gone')continue;b.t+=dt;b.ph+=dt*(3+sp*2);
+    const ox=b.x;
+    if(b.state==='pop'){const k=Math.min(1,b.t/.35);b.y=b.spot.y-k*24;if(k>=1){b.state='fly';b.t=0}}
+    else if(b.state==='fly'){
+      if(Math.hypot(b.ax-b.x,b.ay-b.y)<12){b.ax=Math.max(30,Math.min(WW-30,b.x+(Math.random()-.5)*260));b.ay=Math.max(40,Math.min(GROUND+120,b.y+(Math.random()-.5)*200))}
+      const a=Math.atan2(b.ay-b.y,b.ax-b.x),v=70*sp;b.x+=Math.cos(a)*v*dt;b.y+=Math.sin(a)*v*dt+Math.sin(b.ph)*20*dt;
+      if(b.t>b.life){b.state='bite';b.t=0}}
+    else if(b.state==='bite'){const a=Math.atan2(bp.y-60-b.y,bp.x-b.x),v=110*sp;b.x+=Math.cos(a)*v*dt;b.y+=Math.sin(a)*v*dt+Math.sin(b.ph)*30*dt;
+      if(Math.hypot(bp.x-b.x,bp.y-60-b.y)<28)bite(b)}
+    else if(b.state==='flee'){b.y-=160*dt;b.x+=Math.sin(b.ph)*60*dt;if(b.y<-80)b.state='gone'}
+    if(Math.abs(b.x-ox)>.1)b.dir=b.x>ox?1:-1}
+  g.bugs=g.bugs.filter(b=>b.state!=='gone');
+  if(g.phase==='play'){g.spawnT-=dt;const live=g.bugs.length,need=goal()-g.got;
+    if(g.spawnT<=0&&live<Math.min(maxBugs(),need)){spawn();g.spawnT=Math.max(.35,1.3-g.lvl*.03)/Math.sqrt(tier())}}}
+
+// ---------- drawing ----------
+function drawYard(){
+  const gr=c.createLinearGradient(0,-100,0,GROUND);gr.addColorStop(0,'#6cc4ff');gr.addColorStop(1,'#d6f1ff');
+  c.fillStyle=gr;c.fillRect(-1000,-1000,WW+2000,GROUND+1000);
+  c.fillStyle='#ffe066';c.beginPath();c.arc(WW*.15,70,32,0,6.28);c.fill();
+  c.fillStyle='rgba(255,255,255,.9)';for(const[cx,cy,s]of[[WW*.55,60,22],[WW*.85,100,17]]){c.beginPath();c.arc(cx,cy,s,0,6.28);c.arc(cx+s,cy-s*.4,s*1.1,0,6.28);c.arc(cx+s*2.1,cy,s*.9,0,6.28);c.fill()}
+  // fence
+  c.fillStyle='#f2e3c6';for(let x=-1000;x<WW+1000;x+=34){if(x<-40||x>WW+40)continue;c.beginPath();c.moveTo(x,GROUND-90);c.lineTo(x+13,GROUND-104);c.lineTo(x+26,GROUND-90);c.lineTo(x+26,GROUND);c.lineTo(x,GROUND);c.fill()}
+  c.fillStyle='#e2cfa9';c.fillRect(-1000,GROUND-74,WW+2000,10);c.fillRect(-1000,GROUND-30,WW+2000,10);
+  // lawn
+  const lg=c.createLinearGradient(0,GROUND,0,WH);lg.addColorStop(0,'#8fd96a');lg.addColorStop(1,'#5fb548');
+  c.fillStyle=lg;c.fillRect(-1000,GROUND,WW+2000,WH+1000);
+  c.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<5;i++){c.fillRect(-1000,GROUND+30+i*56,WW+2000,22)}
+  // blanket under baby
+  const bp=babyPos();c.fillStyle='#ff9fb4';c.beginPath();c.ellipse(bp.x,bp.y+8,120,34,0,0,6.28);c.fill();
+  c.fillStyle='rgba(255,255,255,.5)';for(let i=-3;i<=3;i++){c.beginPath();c.arc(bp.x+i*30,bp.y+8+(i%2)*10,5,0,6.28);c.fill()}}
+function drawFlower(s){
+  c.fillStyle='#3f8f33';c.beginPath();c.ellipse(s.x,s.y+10,30,12,0,0,6.28);c.fill();
+  c.fillStyle='#4fa83f';for(const dx of[-16,0,16]){c.beginPath();c.ellipse(s.x+dx,s.y,11,16,dx*.03,0,6.28);c.fill()}
+  c.fillStyle=s.hue;for(const[dx,dy]of[[-14,-12],[13,-8]]){for(let i=0;i<5;i++){const a=i*1.256;c.beginPath();c.arc(s.x+dx+Math.cos(a)*5,s.y+dy+Math.sin(a)*5,4.5,0,6.28);c.fill()}
+    c.fillStyle='#fff7c2';c.beginPath();c.arc(s.x+dx,s.y+dy,3.2,0,6.28);c.fill();c.fillStyle=s.hue}}
+function drawBug(b){
+  const s=b.size*(b.state==='pop'?Math.min(1,b.t/.35):1);if(s<=0)return;
+  c.save();c.translate(b.x,b.y);c.scale(b.dir*s,s);
+  c.fillStyle='rgba(0,0,0,.12)';
+  // wings
+  const fl=Math.sin(T*60)*.5+.5;c.fillStyle=`rgba(220,240,255,${.6+fl*.3})`;c.strokeStyle='rgba(120,150,190,.6)';c.lineWidth=1.5;
+  c.beginPath();c.ellipse(-4,-12-fl*4,7,13,-.5,0,6.28);c.fill();c.stroke();c.beginPath();c.ellipse(6,-12-fl*4,7,13,.5,0,6.28);c.fill();c.stroke();
+  // legs
+  c.strokeStyle='#4b4060';c.lineWidth=1.6;c.beginPath();for(const lx of[-8,-2,4]){c.moveTo(lx,4);c.lineTo(lx-4,16)}c.stroke();
+  // body
+  c.fillStyle=b.state==='bite'?'#d35a8a':'#8a7aa8';c.beginPath();c.ellipse(-8,2,12,6,.2,0,6.28);c.fill();
+  c.fillStyle='rgba(255,255,255,.3)';c.fillRect(-14,0,3,6);c.fillRect(-8,-1,3,7);
+  c.fillStyle='#9d8dbb';c.beginPath();c.arc(8,-1,8,0,6.28);c.fill();
+  // nose
+  c.strokeStyle='#4b4060';c.lineWidth=2;c.beginPath();c.moveTo(15,1);c.lineTo(26,5);c.stroke();
+  // eyes
+  c.fillStyle='#fff';c.beginPath();c.arc(10,-4,4.2,0,6.28);c.fill();c.fillStyle='#1d1b22';c.beginPath();c.arc(11.2,-4,2,0,6.28);c.fill();
+  if(b.state==='bite'){c.strokeStyle='#1d1b22';c.lineWidth=2;c.beginPath();c.moveTo(6,-10);c.lineTo(13,-8);c.stroke()}
+  c.restore()}
+function drawBaby(){
+  const bp=babyPos(),x=bp.x,y=bp.y,ouch=g?g.ouch:0;
+  c.save();c.translate(x,y);if(ouch>0)c.translate(Math.sin(T*50)*3*ouch,0);
+  // body + diaper
+  c.fillStyle='#ffd9b8';c.beginPath();c.ellipse(0,-30,34,32,0,0,6.28);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.ellipse(0,-8,36,20,0,0,Math.PI);c.fill();c.beginPath();c.ellipse(0,-10,36,10,0,0,6.28);c.fill();
+  c.fillStyle='#ffd9b8';c.beginPath();c.ellipse(-28,-2,14,10,0,0,6.28);c.ellipse(28,-2,14,10,0,0,6.28);c.fill();
+  // head
+  c.fillStyle='#ffd9b8';c.beginPath();c.arc(0,-84,32,0,6.28);c.fill();
+  c.strokeStyle='#8a5a36';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(-4,-116);c.quadraticCurveTo(6,-128,2,-112);c.moveTo(4,-115);c.quadraticCurveTo(16,-122,10,-110);c.stroke();
+  c.fillStyle='#ffb3a7';c.beginPath();c.arc(-18,-76,6,0,6.28);c.arc(18,-76,6,0,6.28);c.fill();
+  c.fillStyle='#1d1b22';
+  if(ouch>0){c.lineWidth=3;c.strokeStyle='#1d1b22';c.beginPath();c.moveTo(-15,-90);c.lineTo(-7,-86);c.lineTo(-15,-82);c.moveTo(15,-90);c.lineTo(7,-86);c.lineTo(15,-82);c.stroke();
+    c.beginPath();c.ellipse(0,-70,6,5,0,0,6.28);c.fill();c.fillStyle='#ff5d5d';c.beginPath();c.arc(22,-100,5,0,6.28);c.fill()}
+  else{c.beginPath();c.arc(-11,-88,4,0,6.28);c.arc(11,-88,4,0,6.28);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(-10,-89.5,1.4,0,6.28);c.arc(12,-89.5,1.4,0,6.28);c.fill();
+    c.strokeStyle='#1d1b22';c.lineWidth=2.5;c.beginPath();c.arc(0,-76,8,.2,Math.PI-.2);c.stroke()}
+  c.restore();
+  // arm + stick
+  let tx,ty,k=0;
+  if(g&&g.swing){k=Math.sin(Math.min(1,g.swing.t/.22)*Math.PI);tx=g.swing.x;ty=g.swing.y}
+  const hx=x+30,hy=y-40;const restA=-1.15,restL=110;
+  let ang=restA,len=restL;
+  if(k>0){const ta=Math.atan2(ty-hy,tx-hx),tl=Math.hypot(tx-hx,ty-hy);ang=restA+(ta-restA)*k;len=restL+(Math.max(restL,tl)-restL)*k}
+  c.save();c.translate(hx,hy);c.rotate(ang);
+  const col=g?STICK[g.stick]:STICK.none;
+  c.fillStyle=col;c.strokeStyle='rgba(60,30,10,.5)';c.lineWidth=2;rr(-6,-6,len+6,12,6);c.fill();c.stroke();
+  c.fillStyle='rgba(255,255,255,.25)';c.fillRect(4,-4,len-10,3);
+  c.fillStyle='rgba(60,30,10,.35)';for(let i=24;i<len-10;i+=30){c.beginPath();c.arc(i,1,2,0,6.28);c.fill()}
+  if(g&&g.stick==='gold'){c.fillStyle='#fff6c2';c.beginPath();c.arc(len-6,-8+Math.sin(T*6)*2,3,0,6.28);c.fill()}
+  if(g&&g.stick==='slow'){c.fillStyle='#3f8f33';c.beginPath();c.ellipse(len-8,-10,9,5,-.6,0,6.28);c.fill()}
+  if(g&&g.stick==='double'){c.fillStyle='#ffd23f';c.beginPath();c.arc(len-2,0,7,0,6.28);c.fill()}
+  c.restore();
+  c.fillStyle='#ffd9b8';c.beginPath();c.arc(hx,hy,11,0,6.28);c.fill()}
+function rr(x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function draw(){
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  c.setTransform(dpr*S,0,0,dpr*S,dpr*OX,dpr*OY);
+  drawYard();for(const s of spots)drawFlower(s);
+  drawBaby();
+  if(g){
+    for(const b of g.bugs)drawBug(b);
+    for(const p of g.pops){c.globalAlpha=1-p.t/.7;c.font='700 24px Fredoka,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.strokeStyle='#b35a08';c.lineWidth=4;
+      c.strokeText(p.txt,p.x,p.y-20-p.t*40);c.fillText(p.txt,p.x,p.y-20-p.t*40)}c.globalAlpha=1;
+    for(const p of g.parts){c.globalAlpha=Math.max(0,Math.min(1,p.l*2));c.fillStyle=p.c;
+      if(p.sq)c.fillRect(p.x,p.y,p.r*2,p.r);else{c.beginPath();c.arc(p.x,p.y,p.r,0,6.28);c.fill()}}c.globalAlpha=1;
+    // progress
+    const bw=Math.min(260,WW*.5),bx=WW/2-bw/2,by=12;c.fillStyle='rgba(30,50,20,.55)';rr(bx-8,by-4,bw+16,34,12);c.fill();
+    c.fillStyle='rgba(255,255,255,.3)';rr(bx,by+16,bw,9,5);c.fill();c.fillStyle='#ffd23f';rr(bx,by+16,Math.max(6,bw*Math.min(1,g.got/goal())),9,5);c.fill();
+    c.fillStyle='#fff';c.font='700 14px Fredoka,sans-serif';c.textAlign='center';c.fillText(`Bugs bonked ${Math.min(g.got,goal())} of ${goal()}`,WW/2,by+10)}}
+
+// ---------- input ----------
+cv.addEventListener('pointerdown',e=>{e.preventDefault();const b=cv.getBoundingClientRect();tap((e.clientX-b.left-OX)/S,(e.clientY-b.top-OY)/S)});
+addEventListener('keydown',e=>{if(!g||g.phase==='over'||!ov.hidden||!upEl.hidden)return;if(e.key==='p'||e.key==='P')setPause(!paused)});
+go.addEventListener('click',()=>{ov.hidden=true;paused=false;newGame();tone(440,.1);go.blur()});
+
+// ---------- pause ----------
+const pz=$('pz'),pv=$('pv');$('pvP').textContent=ovP.textContent;
+function setPause(v){if(!g||g.phase==='over'||g.phase==='upgrade'||!ov.hidden)v=false;paused=v}
+pz.addEventListener('click',()=>{setPause(!paused);pz.blur()});$('pgo').addEventListener('click',()=>{setPause(false);$('pgo').blur()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+function syncPz(){const run=!!g&&g.phase!=='over'&&g.phase!=='upgrade'&&ov.hidden,t=paused&&run?'▶ Play':'❚❚ Pause';if(pz.textContent!==t)pz.textContent=t;pz.disabled=!run;
+  pz.setAttribute('aria-pressed',paused&&run);const sh=!(paused&&run);if(pv.hidden!==sh){pv.hidden=sh;if(!sh)$('pgo').focus()}}
+function loop(t){syncPz();const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

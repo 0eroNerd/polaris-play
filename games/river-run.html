@@ -35,25 +35,27 @@ canvas{display:block;width:100%;height:min(70vh,640px);border-radius:12px;backgr
 .keys{display:flex;gap:10px;justify-content:center;margin-top:14px}
 .keys button{width:50%;max-width:200px;font-size:26px;padding:0}
 @media(hover:hover) and (pointer:fine){.keys{display:none}}
+.pz{min-height:44px;padding:0 16px;font-size:16px}.pz:disabled{opacity:.45;cursor:default}
 footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
 </style>
 <main><a href="../index.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-bottom:10px;border-radius:12px;background:rgba(0,0,0,.08);color:inherit;font-weight:800;text-decoration:none">← All games</a>
 <header>
 <h1>River Run</h1>
-<div class="hud"><span id="sc">Score 0</span><span id="cn">Coins 0</span><span id="lv">♥♥♥</span><span id="hi">Best 0</span></div>
+<div class="hud"><span id="sc">Score 0</span><span id="cn">Coins 0</span><span id="lv">♥♥♥</span><span id="hi">Best 0</span><button id="pz" class="pz" aria-pressed="false" disabled>❚❚ Pause</button></div>
 </header>
 <div class="frame">
 <canvas id="cv" aria-label="River Run game"></canvas>
 <div class="over" id="ov">
 <div>
 <div class="big" id="ovT">Paddle on!</div>
-<p id="ovP">Steer with ← → or A / D. On a phone, hold the left or right side. Dodge logs and rocks, grab coins. The river gets faster.</p>
+<p id="ovP">Hold the left or right side of the river, or the ◀ ▶ buttons, to steer. Dodge logs and rocks and grab coins. The river gets faster! On a keyboard, steer with ← → or A / D.</p>
 <button id="go">Start</button>
 </div>
 </div>
+<div class="over" id="pv" hidden><div><div class="big">Paused</div><p id="pvP"></p><button id="pgo">▶ Keep playing</button></div></div>
 </div>
 <div class="keys"><button id="kl" aria-label="Steer left">◀</button><button id="kr" aria-label="Steer right">▶</button></div>
-<footer>P or Space pauses. Each coin is 25 points.</footer>
+<footer>Tap ❚❚ Pause to take a break (P or Space on a keyboard). Each coin is 25 points.</footer>
 </main>
 <script>
 {
@@ -172,9 +174,14 @@ function kayak(){
 function draw(){
   if(!g)return;drawBanks();for(const o of g.objs)drawObj(o);kayak();
   for(const p of g.parts){cx.globalAlpha=Math.max(0,p.l/.6);cx.fillStyle=p.c;cx.fillRect(p.x-3,p.y-3,6,6)}cx.globalAlpha=1;
-  if(paused&&!g.over){cx.fillStyle='rgba(16,40,58,.5)';cx.fillRect(0,0,W,H);cx.fillStyle='#fff';cx.font='40px "Lilita One",sans-serif';cx.textAlign='center';cx.fillText('Paused',W/2,H/2)}
+  if(paused&&!g.over){cx.fillStyle='rgba(16,40,58,.5)';cx.fillRect(0,0,W,H);cx.fillStyle='#fff';cx.font='40px "Lilita One",sans-serif';cx.textAlign='center';cx.fillText('Paused',W/2,H/2);cx.font='800 18px Nunito,sans-serif';cx.fillText('Tap ▶ Play to keep paddling',W/2,H/2+36)}
 }
-function loop(t){const dt=Math.min(.05,(t-(last||t))/1000);last=t;if(g&&!g.over&&!paused&&ov.hidden)step(dt);draw();requestAnimationFrame(loop)}
+const pz=document.getElementById('pz');function setPause(v){if(!g||g.over||!ov.hidden)v=false;paused=v}
+pz.addEventListener('click',()=>setPause(!paused));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+const pv=document.getElementById('pv');document.getElementById('pvP').textContent=document.getElementById('ovP').textContent;document.getElementById('pgo').addEventListener('click',()=>setPause(false));
+function syncPz(){const run=!!g&&!(g.over)&&ov.hidden,t=paused&&run?'▶ Play':'❚❚ Pause';if(pz.textContent!==t)pz.textContent=t;pz.disabled=!run;pz.setAttribute('aria-pressed',paused&&run);const sh=!(paused&&run);if(pv.hidden!==sh){pv.hidden=sh;if(!sh)document.getElementById('pgo').focus()}}
+function loop(t){syncPz();const dt=Math.min(.05,(t-(last||t))/1000);last=t;if(g&&!g.over&&!paused&&ov.hidden)step(dt);draw();requestAnimationFrame(loop)}
 
 function start(){newGame();paused=false;ov.hidden=true;cv.focus?.()}
 go.addEventListener('click',start);
@@ -182,7 +189,7 @@ go.addEventListener('click',start);
 // keyboard
 const km={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r'};
 addEventListener('keydown',e=>{if(km[e.key]){keys[km[e.key]]=1;e.preventDefault()}
-  if((e.key==='p'||e.key==='P'||e.key===' ')&&g&&!g.over&&ov.hidden){paused=!paused;e.preventDefault()}
+  if((e.key==='p'||e.key==='P'||e.key===' ')&&g&&!g.over&&ov.hidden){setPause(!paused);e.preventDefault()}
   if(e.key==='Enter'&&!ov.hidden){start();e.preventDefault()}});
 addEventListener('keyup',e=>{if(km[e.key])keys[km[e.key]]=0});
 addEventListener('blur',()=>{keys.l=keys.r=0});

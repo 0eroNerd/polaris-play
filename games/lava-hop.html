@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lava Hop</title>
+<meta name="claude:search" content="Lava Hop is a floor-is-lava crossing game. Tap stepping stones to help Pip the frog hop across a bubbling lava river to the safe grass on the other side. Stones heat up under your feet, cracked stones sink and red stones dip under the lava. Ten levels, gems to collect and big tap targets for kids on phones and tablets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff1e0,#22191a);--ink:light-dark(#2a1f2b,#fbeef3);--rock:light-dark(#5b3a33,#3a2522);--acc:#ff5a1f;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:Fredoka,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:700 19px Fredoka,sans-serif;min-height:52px;padding:0 28px;border:0;border-radius:16px;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 4px 0 #a8320b}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #a8320b}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:760px;margin:0 auto;padding:16px}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-bottom:10px;border-radius:12px;background:rgba(0,0,0,.08);color:inherit;font-weight:700;text-decoration:none}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(36px,7vw,54px);color:var(--acc);text-shadow:0 3px 0 var(--rock)}
+.hud{display:flex;gap:8px;flex-wrap:wrap}
+.hud span{background:var(--rock);color:#ffe9c7;border-radius:10px;padding:4px 12px;font-weight:700}
+.frame{position:relative;background:var(--rock);padding:12px;border-radius:22px;box-shadow:0 8px 0 #2a1714,inset 0 0 0 4px #7a4c40}
+canvas{display:block;width:100%;height:min(72vh,680px);border-radius:12px;background:#e8461c;touch-action:none;cursor:pointer}
+.over{position:absolute;inset:12px;display:grid;place-items:center;text-align:center;background:rgba(40,14,8,.78);color:#fff;border-radius:12px;padding:20px}
+.over[hidden]{display:none}
+.over .big{font-size:clamp(38px,8vw,58px);color:var(--sun);text-shadow:0 3px 0 #a8320b}
+.over p{max-width:36ch;margin:10px auto 18px}
+#msg{min-height:2.8em;margin:12px 0 0;text-align:center;font-size:20px;font-weight:700}
+.pz{min-height:44px;padding:0 16px;font-size:16px}.pz:disabled{opacity:.45;cursor:default}
+footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
+</style>
+<main><a class="back" href="../index.html">← All games</a>
+<header>
+<h1>Lava Hop</h1>
+<div class="hud"><span id="rd">Level 1/10</span><span id="sc">Score 0</span><span id="lv">♥♥♥</span><span id="hi">Best 0</span><button id="pz" class="pz" aria-pressed="false" disabled>❚❚ Pause</button></div>
+</header>
+<div class="frame">
+<canvas id="cv" aria-label="Lava Hop game: stepping stones across a lava river"></canvas>
+<div class="over" id="ov">
+<div>
+<div class="big" id="ovT">The floor is lava!</div>
+<p id="ovP">The floor is lava! Tap a glowing stone next to Pip the frog to hop. Get across to the safe grass. Stones heat up, so keep hopping! Cracked stones sink after you land, and red stones dip under the lava now and then. On a keyboard, use the arrow keys.</p>
+<button id="go">Start</button>
+</div>
+</div>
+<div class="over" id="pv" hidden><div><div class="big">Paused</div><p id="pvP"></p><button id="pgo">▶ Keep playing</button></div></div>
+</div>
+<p id="msg" aria-live="polite"></p>
+<footer>Tap ❚❚ Pause to take a break (P on a keyboard). Grab gems for bonus points.</footer>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),c=cv.getContext('2d'),$=i=>document.getElementById(i),
+ov=$('ov'),ovT=$('ovT'),ovP=$('ovP'),go=$('go'),msgEl=$('msg');
+const C=5,R=7,LEVELS=10;
+let W=0,H=0,dpr=1,CW=60,CH=60,TS=48,BANK=60,best=0,g=null,last=0,paused=false,T=0,ac=null;
+try{best=+localStorage.getItem('lavaHopBest')||0}catch(e){}
+const bubbles=Array.from({length:26},()=>({x:Math.random(),y:Math.random(),r:.3+Math.random()*.7,p:Math.random()*6.28,s:.5+Math.random()}));
+
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;c.setTransform(dpr,0,0,dpr,0,0);
+  CH=H/(R+2);BANK=CH;CW=W/C;TS=Math.min(CW,CH)*.8;if(g&&!g.jump){const p=posOf(g.at);g.fx=p.x;g.fy=p.y}}
+new ResizeObserver(size).observe(cv);size();
+// cell centre; r=-1 is the start bank, r=R is the far bank
+function cellPos(r,col,t){const j=t?t:{jx:0,jy:0};return{x:(col+.5+j.jx)*CW,y:H-BANK-(r+.5)*CH+j.jy*CH}}
+function posOf(at){if(at.r<0)return{x:(at.c+.5)*CW,y:H-BANK/2};if(at.r>=R)return{x:(at.c+.5)*CW,y:BANK/2};return cellPos(at.r,at.c,g.tiles[at.r][at.c])}
+
+// ---------- sound ----------
+function tone(f,d=.12,type='sine',v=.12,slide=0){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+
+// ---------- levels ----------
+const rnd=n=>Math.floor(Math.random()*n);
+function makeTile(type,lvl){return{t:type,jx:(Math.random()-.5)*.14,jy:(Math.random()-.5)*.12,gem:false,sink:0,gone:false,
+  ph:Math.random()*6,per:4.2-Math.min(1.4,lvl*.12)}}
+function buildLevel(lvl){
+  const tiles=Array.from({length:R},()=>Array(C).fill(null));
+  let col=rnd(C);
+  for(let r=0;r<R;r++){
+    let type='rock';const q=Math.random();
+    if(lvl>=2&&q<.28)type='crack';else if(lvl>=5&&q<.45)type='dip';
+    tiles[r][col]=makeTile(type,lvl);
+    if(Math.random()<.5&&r<R-1){const side=col+(Math.random()<.5?-1:1);if(side>=0&&side<C)tiles[r][side]=tiles[r][side]||makeTile(lvl>=2&&Math.random()<.3?'crack':'rock',lvl)}
+    col=Math.max(0,Math.min(C-1,col+rnd(3)-1));
+  }
+  const fill=Math.max(.18,.42-lvl*.025);
+  for(let r=0;r<R;r++)for(let k=0;k<C;k++)if(!tiles[r][k]&&Math.random()<fill){
+    const q=Math.random();tiles[r][k]=makeTile(lvl>=3&&q<.35?'dip':lvl>=2&&q<.6?'crack':'rock',lvl)}
+  const all=[];tiles.forEach((row,r)=>row.forEach((t,k)=>{if(t)all.push(t)}));
+  for(let i=0;i<3&&all.length;i++)all.splice(rnd(all.length),1)[0].gem=true;
+  return tiles}
+const under=t=>t.t==='dip'&&((T+t.ph)%t.per)>t.per-1.5;
+const warn=t=>t.t==='dip'&&!under(t)&&((T+t.ph)%t.per)>t.per-2.4;
+const usable=t=>t&&!t.gone&&!under(t);
+
+// ---------- game state ----------
+function say(t){msgEl.textContent=t}
+function hud(){$('rd').textContent='Level '+(g?g.lvl:1)+'/'+LEVELS;$('sc').textContent='Score '+(g?g.score:0);
+  $('lv').textContent=g?('♥'.repeat(g.lives)+'♡'.repeat(3-g.lives)):'♥♥♥';$('hi').textContent='Best '+best}
+function newGame(){g={lvl:1,score:0,lives:3,phase:'play',heat:0,face:1,jump:null,parts:[],wait:0,next:null,shake:0};startLevel();hud()}
+function startLevel(){g.tiles=buildLevel(g.lvl);g.at={r:-1,c:2};const p=posOf(g.at);g.fx=p.x;g.fy=p.y;g.heat=0;g.phase='play';g.face=1;
+  say(g.lvl===1?'Tap a glowing stone to hop. Get Pip to the grass on the other side!':
+    g.lvl===2?'Level 2: cracked stones sink soon after you land. Keep moving!':
+    g.lvl===3?'Level 3: red stones dip under the lava. Wait for them to come back up!':`Level ${g.lvl}: hop across!`)}
+function resetTiles(){for(const row of g.tiles)for(const t of row)if(t){t.gone=false;t.sink=0}}
+const heatRate=()=>.15+g.lvl*.025;
+function reach(){
+  const out=[],{r,c:cc}=g.at;
+  if(r===R-1)out.push({r:R,c:cc});
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const nr=r+dr,nc=cc+dc;
+    if(nr<0||nr>=R||nc<0||nc>=C)continue;if(r<0&&nr!==0)continue;if(usable(g.tiles[nr][nc]))out.push({r:nr,c:nc})}
+  if(r<0)for(let k=0;k<C;k++)if(Math.abs(k-cc)>1&&usable(g.tiles[0][k]))out.push({r:0,c:k});
+  return out}
+function hopTo(at){
+  const from={x:g.fx,y:g.fy};g.face=at.r>=g.at.r?1:-1;
+  const cur=g.at.r>=0&&g.at.r<R?g.tiles[g.at.r][g.at.c]:null;
+  g.jump={t:0,from,to:posOf(at),at,leave:cur};tone(380+Math.max(0,at.r)*40,.09,'triangle',.09,1.5)}
+function land(){
+  const j=g.jump;g.jump=null;g.at=j.at;g.fx=j.to.x;g.fy=j.to.y;g.heat=0;
+  if(j.at.r>=R){levelDone();return}
+  if(j.at.r<0)return;
+  const t=g.tiles[j.at.r][j.at.c];g.score+=5;
+  if(!usable(t)){ouch('Splash! That stone was under the lava.');return}
+  if(t.t==='crack'&&!t.sink)t.sink=.001;
+  if(t.gem){t.gem=false;g.score+=25;tone(990,.12,'sine',.1);sizzle(j.to.x,j.to.y,'#7ff3ff',14);say('You got a gem!')}
+  else sizzle(j.to.x,j.to.y+TS*.3,'#fff2c2',5);
+  hud()}
+function levelDone(){g.phase='wait';const bonus=100+g.lives*20;g.score+=bonus;
+  for(let i=0;i<4;i++)setTimeout(()=>tone(520+i*130,.12,'triangle',.1),i*90);confetti();hud();
+  if(g.lvl>=LEVELS){say('Pip made it across every level!');later(1.2,()=>end(true));return}
+  say(`Made it across! +${bonus}`);later(1.5,()=>{g.lvl++;hud();startLevel()})}
+function later(s,fn){g.wait=s;g.next=fn}
+function ouch(text){g.lives--;g.phase='wait';g.shake=.4;g.heat=0;tone(160,.35,'sawtooth',.08,.5);
+  sizzle(g.fx,g.fy,'#ffb347',22);if(navigator.vibrate)try{navigator.vibrate(90)}catch(e){}hud();g.sunk=true;
+  if(g.lives<=0){say(text);later(1.3,()=>end(false));return}
+  say(text+' Back to the start.');
+  later(1.4,()=>{g.sunk=false;resetTiles();g.at={r:-1,c:2};const p=posOf(g.at);g.fx=p.x;g.fy=p.y;g.face=1;g.phase='play';say('Try again! Hop across.')})}
+function end(won){g.phase='over';const nb=g.score>best;if(nb){best=g.score;try{localStorage.setItem('lavaHopBest',best)}catch(e){}}
+  hud();ovT.textContent=won?(nb?'Lava champion! New best!':'Lava champion!'):(nb?'New best!':'Too hot!');
+  ovP.textContent=won?`Pip crossed all ${LEVELS} levels and scored ${g.score}.`:`Pip reached level ${g.lvl} and scored ${g.score}.`;
+  go.textContent='Play again';ov.hidden=false;go.focus()}
+
+// ---------- input ----------
+function cellAt(x,y){
+  if(y>H-BANK)return{r:-1,c:Math.max(0,Math.min(C-1,Math.floor(x/CW)))};
+  if(y<BANK)return{r:R,c:Math.max(0,Math.min(C-1,Math.floor(x/CW)))};
+  let bestD=1e9,bc=null;
+  for(let r=0;r<R;r++)for(let k=0;k<C;k++){const t=g.tiles[r][k];if(!t||t.gone)continue;const p=cellPos(r,k,t),d=Math.hypot(p.x-x,p.y-y);if(d<bestD){bestD=d;bc={r,c:k}}}
+  return bestD<TS*.75?bc:null}
+function tap(x,y){
+  if(!g||paused||g.phase!=='play'||g.jump)return;
+  const h=cellAt(x,y);if(!h){hint('Not the lava! Tap a glowing stone.');return}
+  const opts=reach();
+  if(h.r>=R&&g.at.r===R-1){hopTo({r:R,c:g.at.c});return}
+  const m=opts.find(o=>o.r===h.r&&o.c===h.c);
+  if(m){hopTo(m);return}
+  if(h.r>=0&&h.r<R&&g.tiles[h.r][h.c]&&under(g.tiles[h.r][h.c]))hint('That stone is under the lava. Wait for it to pop up!');
+  else if(h.r>=R)hint('Get closer first! Hop to the top row of stones.');
+  else if(h.r<0)hint('Hop forward onto a glowing stone!');
+  else hint('Too far! Pick a glowing stone next to Pip.')}
+function hint(t){say(t);g.shake=.25;tone(300,.08,'sine',.05)}
+function key(dir){
+  if(!g||paused||g.phase!=='play'||g.jump)return;const opts=reach(),{r,c:cc}=g.at;
+  const pref={up:[[1,0],[1,-1],[1,1]],left:[[0,-1],[1,-1],[-1,-1]],right:[[0,1],[1,1],[-1,1]],down:[[-1,0],[-1,-1],[-1,1]]}[dir];
+  for(const[dr,dc]of pref){const m=opts.find(o=>o.r===r+dr&&(o.r>=R||o.c===cc+dc));if(m){hopTo(m);return}}
+  if(dir==='up'&&r<0&&opts.length){hopTo(opts.reduce((a,b)=>Math.abs(a.c-cc)<=Math.abs(b.c-cc)?a:b));return}
+  hint('No stone that way. Try another direction!')}
+cv.addEventListener('pointerdown',e=>{const b=cv.getBoundingClientRect();tap(e.clientX-b.left,e.clientY-b.top)});
+const km={ArrowUp:'up',w:'up',W:'up',' ':'up',Enter:'up',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowDown:'down',s:'down',S:'down'};
+addEventListener('keydown',e=>{
+  if(!g||g.phase==='over'||!ov.hidden)return;
+  if(e.key==='p'||e.key==='P'){setPause(!paused);return}
+  if(km[e.key]&&!(e.key==='Enter'||e.key===' ')||((e.key==='Enter'||e.key===' ')&&document.activeElement===document.body)){e.preventDefault();key(km[e.key])}});
+go.addEventListener('click',()=>{ov.hidden=true;paused=false;newGame();tone(440,.1)});
+
+// ---------- particles ----------
+function sizzle(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=30+Math.random()*90;g.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,l:.7,c:col,r:2+Math.random()*3})}}
+function confetti(){const cols=['#ffd23f','#ff5d8f','#7ff3ff','#8ce26b','#fff'];for(let i=0;i<50;i++){g.parts.push({x:W/2+(Math.random()-.5)*W*.6,y:-10,vx:(Math.random()-.5)*60,vy:60+Math.random()*140,l:2.2,c:cols[i%5],r:3+Math.random()*3,sq:1})}}
+
+// ---------- update ----------
+function update(dt){
+  for(const b of bubbles){b.p+=dt*b.s}
+  if(!g){T+=dt;return}
+  g.shake=Math.max(0,g.shake-dt);
+  for(const p of g.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.sq)p.vy+=120*dt;p.l-=dt}g.parts=g.parts.filter(p=>p.l>0);
+  if(paused||g.phase==='over')return;
+  T+=dt;
+  if(g.wait>0){g.wait-=dt;if(g.wait<=0&&g.next){const f=g.next;g.next=null;f()}}
+  for(const row of g.tiles)for(const t of row)if(t&&t.sink&&!t.gone){t.sink+=dt/1.6;if(t.sink>=1){t.gone=true;sizzleTile(t)}}
+  if(g.jump){g.jump.t+=dt/.3;if(g.jump.t>=1)land();return}
+  if(g.phase!=='play'||g.at.r<0||g.at.r>=R)return;
+  const t=g.tiles[g.at.r][g.at.c];
+  if(t.gone){ouch('Glug! The cracked stone sank.');return}
+  if(under(t)){ouch('Whoa! The red stone dipped into the lava.');return}
+  g.heat+=heatRate()*dt;if(g.heat>=1)ouch('Ouch, hot feet! Keep hopping.')}
+function sizzleTile(t){for(let r=0;r<R;r++)for(let k=0;k<C;k++)if(g.tiles[r][k]===t){const p=cellPos(r,k,t);sizzle(p.x,p.y,'#ff9b3d',10);tone(200,.2,'sawtooth',.04,.6)}}
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function drawLava(){
+  const gr=c.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#ff7a1a');gr.addColorStop(.5,'#f0471b');gr.addColorStop(1,'#c92a12');
+  c.fillStyle=gr;c.fillRect(0,0,W,H);
+  // glowing swirls
+  c.strokeStyle='rgba(255,214,90,.45)';c.lineWidth=3;
+  for(let i=0;i<7;i++){c.beginPath();const y0=(i+.5)*H/7;for(let x=0;x<=W;x+=12){const y=y0+Math.sin(x*.025+T*.8+i)*8;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+  for(const b of bubbles){const k=(Math.sin(b.p)+1)/2,r=(4+b.r*10)*k;if(r<1)continue;
+    c.fillStyle='rgba(255,226,120,.75)';c.beginPath();c.arc(b.x*W,b.y*H,r,0,6.28);c.fill();
+    c.strokeStyle='rgba(140,20,0,.35)';c.lineWidth=2;c.stroke();
+    if(k>.97){b.x=Math.random();b.y=Math.random()}}
+}
+function drawGem(x,y,s,rot=0){
+  c.save();c.translate(x,y);c.rotate(rot);c.shadowColor='#7ff3ff';c.shadowBlur=12;
+  c.fillStyle='#3fd6e8';c.beginPath();c.moveTo(0,-s);c.lineTo(s*.85,-s*.2);c.lineTo(0,s);c.lineTo(-s*.85,-s*.2);c.closePath();c.fill();
+  c.shadowBlur=0;c.fillStyle='#bff8ff';c.beginPath();c.moveTo(0,-s);c.lineTo(s*.35,-s*.2);c.lineTo(0,s*.25);c.lineTo(-s*.35,-s*.2);c.closePath();c.fill();
+  c.restore()}
+function drawTile(t,r,k,glow){
+  const p=cellPos(r,k,t);let s=TS,alpha=1,dy=0;
+  if(t.gone)return;
+  if(t.sink){s*=1-t.sink*.35;alpha=1-t.sink*.5;dy=Math.sin(T*40)*2*t.sink}
+  const un=under(t),wr=warn(t);
+  if(un){c.strokeStyle='rgba(255,230,150,.6)';c.lineWidth=3;c.beginPath();c.ellipse(p.x,p.y,s*.42+Math.sin(T*6)*3,s*.22,0,0,6.28);c.stroke();return}
+  const x=p.x-s/2+(wr?Math.sin(T*30)*2:0)+dy,y=p.y-s/2;
+  c.globalAlpha=alpha;
+  c.fillStyle='rgba(60,10,0,.45)';rr(x+3,y+6,s,s,s*.28);c.fill();
+  c.fillStyle=t.t==='crack'?'#a07c5c':t.t==='dip'?(wr?'#d2553a':'#9a3c2e'):'#8b8f98';rr(x,y,s,s,s*.28);c.fill();
+  const hot=g.at.r===r&&g.at.c===k&&!g.jump?g.heat:0;
+  if(hot>0){c.fillStyle=`rgba(255,${Math.round(120-hot*80)},30,${.15+hot*.6})`;c.fill()}
+  c.fillStyle='rgba(255,255,255,.18)';rr(x+s*.12,y+s*.1,s*.76,s*.26,s*.12);c.fill();
+  if(t.t==='crack'){c.strokeStyle='#4a3020';c.lineWidth=2.5;c.beginPath();c.moveTo(x+s*.2,y+s*.3);c.lineTo(x+s*.45,y+s*.5);c.lineTo(x+s*.4,y+s*.75);c.moveTo(x+s*.45,y+s*.5);c.lineTo(x+s*.78,y+s*.45);c.stroke()}
+  if(t.t==='dip'){c.fillStyle='rgba(255,210,90,.7)';for(const[a,b]of[[.3,.6],[.65,.7],[.55,.4]]){c.beginPath();c.arc(x+s*a,y+s*b,s*.06,0,6.28);c.fill()}}
+  if(glow){c.fillStyle=`rgba(255,240,140,${.18+.12*Math.sin(T*8)})`;rr(x,y,s,s,s*.28);c.fill()}
+  c.lineWidth=glow?5:3;c.strokeStyle=glow?`rgba(255,240,140,${.7+.3*Math.sin(T*8)})`:'rgba(40,30,30,.55)';rr(x,y,s,s,s*.28);c.stroke();
+  c.globalAlpha=1;
+  if(t.gem)drawGem(p.x+s*.22,p.y-s*.18,s*.16)}
+function drawFrog(x,y,hot,face){
+  const s=Math.min(CW,CH)*.34;c.save();c.translate(x,y);
+  if(hot>.55)c.rotate(Math.sin(T*24)*(hot-.55)*.35);
+  c.fillStyle='rgba(60,10,0,.3)';c.beginPath();c.ellipse(0,s*.95,s*.8,s*.22,0,0,6.28);c.fill();
+  c.fillStyle='#2e8b3e';c.beginPath();c.ellipse(-s*.5,s*.85,s*.32,s*.14,0,0,6.28);c.ellipse(s*.5,s*.85,s*.32,s*.14,0,0,6.28);c.fill();
+  c.fillStyle='#4cbf4f';c.beginPath();c.ellipse(0,s*.2,s*.85,s*.75,0,0,6.28);c.fill();
+  c.fillStyle='#c8f0a0';c.beginPath();c.ellipse(0,s*.38,s*.5,s*.45,0,0,6.28);c.fill();
+  const ey=-s*.5;for(const ex of[-s*.42,s*.42]){c.fillStyle='#4cbf4f';c.beginPath();c.arc(ex,ey,s*.32,0,6.28);c.fill();
+    c.fillStyle='#fff';c.beginPath();c.arc(ex,ey,s*.22,0,6.28);c.fill();
+    c.fillStyle='#1d1b22';c.beginPath();c.arc(ex,ey+(face<0?s*.07:-s*.05),s*.11,0,6.28);c.fill()}
+  c.fillStyle=hot>.55?'#ff4a3d':'#ff9fb4';c.beginPath();c.arc(-s*.55,s*.05,s*.12,0,6.28);c.arc(s*.55,s*.05,s*.12,0,6.28);c.fill();
+  c.strokeStyle='#1d1b22';c.lineWidth=2.5;c.beginPath();
+  if(hot>.55)c.ellipse(0,s*.08,s*.12,s*.09,0,0,6.28);else c.arc(0,-s*.02,s*.24,.25,Math.PI-.25);c.stroke();
+  c.fillStyle='#ff5d8f';c.beginPath();c.ellipse(0,-s*.78,s*.42,s*.16,0,Math.PI,0);c.fill();
+  c.restore()}
+function drawBanks(){
+  // start: cool blue rock ledge
+  c.fillStyle='#3a8fd6';rr(-10,H-BANK+6,W+20,BANK,16);c.fill();
+  c.strokeStyle='#ffd23f';c.lineWidth=4;c.setLineDash([10,8]);c.beginPath();c.moveTo(10,H-BANK+14);c.lineTo(W-10,H-BANK+14);c.stroke();c.setLineDash([]);
+  // goal: grass
+  c.fillStyle='#4f9a3e';rr(-10,-10,W+20,BANK+4,16);c.fill();c.fillStyle='#6cc24a';
+  for(let x=6;x<W;x+=18){c.beginPath();c.moveTo(x,BANK-6);c.lineTo(x+5,BANK-18);c.lineTo(x+10,BANK-6);c.fill()}
+  c.font=`700 ${Math.round(Math.min(22,BANK*.34))}px Fredoka,sans-serif`;c.textAlign='center';c.textBaseline='middle';
+  c.fillStyle='#fff';c.fillText('Safe grass!',W/2,BANK*.42);if(!(g&&g.phase==='play'&&!g.jump&&g.at.r>=0&&g.at.r<R))c.fillText('Start',W/2,H-BANK/2+6);
+  // flag
+  const fx=W-CW*.5,fy=BANK*.15;c.fillStyle='#5b3a33';c.fillRect(fx,fy,4,BANK*.6);c.fillStyle='#ffd23f';c.beginPath();c.moveTo(fx+4,fy);c.lineTo(fx+28,fy+9);c.lineTo(fx+4,fy+18);c.fill()}
+function draw(){
+  c.save();if(g&&g.shake>0)c.translate(Math.sin(T*60)*4*g.shake/.4,0);
+  drawLava();drawBanks();
+  if(g){
+    const opts=g.phase==='play'&&!g.jump?reach():[];
+    for(let r=0;r<R;r++)for(let k=0;k<C;k++){const t=g.tiles[r][k];if(t)drawTile(t,r,k,opts.some(o=>o.r===r&&o.c===k))}
+    if(opts.some(o=>o.r>=R)){c.strokeStyle=`rgba(255,240,140,${.7+.3*Math.sin(T*8)})`;c.lineWidth=5;rr(4,4,W-8,BANK-8,14);c.stroke()}
+    let x=g.fx,y=g.fy;
+    if(g.jump){const j=g.jump,t=Math.min(1,j.t);x=j.from.x+(j.to.x-j.from.x)*t;y=j.from.y+(j.to.y-j.from.y)*t-Math.sin(Math.PI*t)*CH*.6}
+    const onTile=!g.jump&&g.at.r>=0&&g.at.r<R;
+    if(!g.sunk)drawFrog(x,y-CH*.08,onTile&&g.phase==='play'?g.heat:0,g.face);
+    if(onTile&&g.phase==='play'){
+      const bw=Math.min(W*.6,240),bx=W/2-bw/2-8,by=H-BANK/2-23+6;c.fillStyle='rgba(40,10,5,.7)';rr(bx,by,bw+16,46,12);c.fill();
+      c.fillStyle='#fff';c.font=`700 15px Fredoka,sans-serif`;c.textAlign='left';c.textBaseline='middle';c.fillText('Hot feet!',bx+10,by+14);
+      c.fillStyle='rgba(255,255,255,.25)';rr(bx+8,by+26,bw,12,6);c.fill();
+      c.fillStyle=g.heat>.65?'#ff3b1f':g.heat>.35?'#ffa41f':'#ffd23f';rr(bx+8,by+26,Math.max(6,bw*g.heat),12,6);c.fill()}
+    for(const p of g.parts){c.globalAlpha=Math.max(0,Math.min(1,p.l*1.5));c.fillStyle=p.c;
+      if(p.sq)c.fillRect(p.x,p.y,p.r*2,p.r);else{c.beginPath();c.arc(p.x,p.y,p.r,0,6.28);c.fill()}}
+    c.globalAlpha=1}
+  else drawFrog(W/2,H-BANK/2-CH*.08,0,1);
+  c.restore()}
+
+// ---------- pause ----------
+const pz=$('pz'),pv=$('pv');$('pvP').textContent=ovP.textContent;
+function setPause(v){if(!g||g.phase==='over'||!ov.hidden)v=false;paused=v}
+pz.addEventListener('click',()=>setPause(!paused));$('pgo').addEventListener('click',()=>setPause(false));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+function syncPz(){const run=!!g&&g.phase!=='over'&&ov.hidden,t=paused&&run?'▶ Play':'❚❚ Pause';if(pz.textContent!==t)pz.textContent=t;pz.disabled=!run;
+  pz.setAttribute('aria-pressed',paused&&run);const sh=!(paused&&run);if(pv.hidden!==sh){pv.hidden=sh;if(!sh)$('pgo').focus()}}
+function loop(t){syncPz();const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

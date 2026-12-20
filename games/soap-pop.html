@@ -36,26 +36,28 @@ canvas{display:block;width:100%;aspect-ratio:512/416;border-radius:12px;backgrou
 .pad button{width:72px;height:64px;padding:0;font-size:24px}
 .pad .alt{background:var(--tile);box-shadow:0 4px 0 #1f6973}
 @media(hover:hover) and (pointer:fine){.pad{display:none}}
+.pz{min-height:44px;padding:0 16px;font-size:16px}.pz:disabled{opacity:.45;cursor:default}
 footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
 </style>
 <main><a href="../index.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-bottom:10px;border-radius:12px;background:rgba(0,0,0,.08);color:inherit;font-weight:800;text-decoration:none">← All games</a>
 <header>
 <h1>Soap Pop</h1>
-<div class="hud"><span id="sc">Score 0</span><span id="lvl">Level 1</span><span id="lv">♥♥♥</span><span id="hi">Best 0</span></div>
+<div class="hud"><span id="sc">Score 0</span><span id="lvl">Level 1</span><span id="lv">♥♥♥</span><span id="hi">Best 0</span><button id="pz" class="pz" aria-pressed="false" disabled>❚❚ Pause</button></div>
 </header>
 <div class="frame">
 <canvas id="cv" aria-label="Soap Pop game"></canvas>
 <div class="over" id="ov"><div>
 <b id="ovT">Soap Pop</b>
-<p id="ovP">Move with ← → or A / D. Jump with ↑, W or Space. Blow bubbles with X or J. Trap every dust bunny, then touch the bubble to pop it. Land on empty bubbles to bounce.</p>
+<p id="ovP">Tap ◀ ▶ to move, ⤒ to jump and ○ to blow a bubble. Trap every dust bunny, then touch the bubble to pop it. Land on empty bubbles to bounce! On a keyboard: ← → move, ↑ or Space jumps, X blows bubbles.</p>
 <button id="go">Start</button>
 </div></div>
+<div class="over" id="pv" hidden><div><b>Paused</b><p id="pvP"></p><button id="pgo">▶ Keep playing</button></div></div>
 </div>
 <div class="pad">
 <div><button id="bl" aria-label="Move left">◀</button><button id="br" aria-label="Move right">▶</button></div>
 <div><button id="bj" class="alt" aria-label="Jump">⤒</button><button id="bb" aria-label="Blow bubble">○</button></div>
 </div>
-<footer>P pauses. Popping several trapped bunnies at once doubles the points each time.</footer>
+<footer>Tap ❚❚ Pause to take a break (P on a keyboard). Popping several trapped bunnies at once doubles the points each time.</footer>
 </main>
 <script>
 {
@@ -215,9 +217,14 @@ function draw(){
   for(const q of g.parts){cx.globalAlpha=Math.max(0,q.l/.6);cx.fillStyle=q.c;cx.fillRect(q.x-2.5,q.y-2.5,5,5)}cx.globalAlpha=1;
   if(g.banner>0&&ov.hidden)text('Level '+(g.lvl+1),VH/2-40,44);
   if(g.clear>0)text('Level clear!',VH/2-40,44);
-  if(paused&&!g.done){cx.fillStyle='rgba(31,105,115,.5)';cx.fillRect(0,0,VW,VH);text('Paused',VH/2,48)}
+  if(paused&&!g.done){cx.fillStyle='rgba(31,105,115,.5)';cx.fillRect(0,0,VW,VH);text('Paused',VH/2,48);text('Tap ▶ Play to keep going',VH/2+40,18)}
 }
-function loop(t){const dt=Math.min(.033,(t-(last||t))/1000);last=t;if(g&&!g.done&&!paused&&ov.hidden)step(dt);draw();requestAnimationFrame(loop)}
+const pz=document.getElementById('pz');function setPause(v){if(!g||g.done||!ov.hidden)v=false;paused=v}
+pz.addEventListener('click',()=>setPause(!paused));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+const pv=document.getElementById('pv');document.getElementById('pvP').textContent=document.getElementById('ovP').textContent;document.getElementById('pgo').addEventListener('click',()=>setPause(false));
+function syncPz(){const run=!!g&&!(g.done)&&ov.hidden,t=paused&&run?'▶ Play':'❚❚ Pause';if(pz.textContent!==t)pz.textContent=t;pz.disabled=!run;pz.setAttribute('aria-pressed',paused&&run);const sh=!(paused&&run);if(pv.hidden!==sh){pv.hidden=sh;if(!sh)document.getElementById('pgo').focus()}}
+function loop(t){syncPz();const dt=Math.min(.033,(t-(last||t))/1000);last=t;if(g&&!g.done&&!paused&&ov.hidden)step(dt);draw();requestAnimationFrame(loop)}
 
 function start(){newGame();g.done=false;paused=false;ov.hidden=true}
 $('go').addEventListener('click',start);
@@ -227,7 +234,7 @@ addEventListener('keydown',e=>{
   if(km[e.key]){keys[km[e.key]]=1;e.preventDefault()}
   if(jk.includes(e.key)){if(!e.repeat)press.j=1;keys.j=1;e.preventDefault()}
   if(sk.includes(e.key)&&!e.repeat){press.s=1;e.preventDefault()}
-  if((e.key==='p'||e.key==='P')&&g&&!g.done&&ov.hidden)paused=!paused;
+  if((e.key==='p'||e.key==='P')&&g&&!g.done&&ov.hidden)setPause(!paused);
   if(e.key==='Enter'&&!ov.hidden){start();e.preventDefault()}});
 addEventListener('keyup',e=>{if(km[e.key])keys[km[e.key]]=0;if(jk.includes(e.key))keys.j=0});
 addEventListener('blur',()=>{keys.l=keys.r=keys.j=0});
