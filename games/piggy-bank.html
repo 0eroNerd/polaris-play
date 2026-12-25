@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piggy Bank</title>
+<meta name="claude:search" content="Piggy Bank is a money game for kids. Each day you earn money for helping out and count how much you got, spend money at the shop by paying the right amount, get change back, and save money in your piggy bank to buy a toy you are saving for. Starts with dollar bills and adds quarters, dimes, nickels and pennies as you level up. Endless days, no losing, for phones and tablets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eefbf0,#14261a);--ink:light-dark(#1d3a25,#e6f7ea);--rock:light-dark(#2f9a52,#1f6b39);--acc:#ff6fa8;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:Fredoka,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:700 19px Fredoka,sans-serif;min-height:52px;padding:0 24px;border:0;border-radius:16px;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 4px 0 #b83a72}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #b83a72}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:760px;margin:0 auto;padding:16px}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-bottom:10px;border-radius:12px;background:rgba(0,0,0,.08);color:inherit;font-weight:700;text-decoration:none}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(36px,7vw,54px);color:var(--acc);text-shadow:0 3px 0 #6b1340}
+.hud{display:flex;gap:8px;flex-wrap:wrap}
+.hud span{background:var(--rock);color:#fff;border-radius:10px;padding:4px 12px;font-weight:700}
+.frame{position:relative;background:var(--rock);padding:12px;border-radius:22px;box-shadow:0 8px 0 #14532a,inset 0 0 0 4px #6fd18f}
+canvas{display:block;width:100%;height:clamp(500px,146vw,min(84vh,880px));border-radius:12px;background:#f3fff5;touch-action:none;cursor:pointer}
+.over{position:absolute;inset:12px;display:grid;place-items:center;text-align:center;background:rgba(15,45,25,.84);color:#fff;border-radius:12px;padding:20px;overflow:auto}
+.over[hidden]{display:none}
+.over .big{font-size:clamp(36px,8vw,58px);color:var(--sun);text-shadow:0 3px 0 #b83a72}
+.over p{max-width:38ch;margin:10px auto 18px}
+.acts{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.acts button[hidden]{display:none}
+.acts .ghost{background:#7f8a83;box-shadow:0 4px 0 #505a53}
+#msg{min-height:2.8em;margin:12px 0 0;text-align:center;font-size:20px;font-weight:700}
+.pz{min-height:44px;padding:0 16px;font-size:16px}.pz:disabled{opacity:.45;cursor:default}
+footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
+</style>
+<main><a class="back" href="../index.html">← All games</a>
+<header>
+<h1>Piggy Bank</h1>
+<div class="hud"><span id="rd">Day 1</span><span id="sv">🐷 Saved $0</span><span id="tb">Toys 0</span><span id="hi">Best day 0</span><button id="pz" class="pz" aria-pressed="false" disabled>❚❚ Pause</button></div>
+</header>
+<div class="frame">
+<canvas id="cv" aria-label="Piggy Bank game: earn money, shop, and save in your piggy bank"></canvas>
+<div class="over" id="ov">
+<div>
+<div class="big" id="ovT">Piggy Bank</div>
+<p id="ovP">Every day has three panels at the top: 💪 Earn, 🛍️ Spend and 🐷 Save. Each day, first Earn, then choose ONE: Spend it or Save it! In Earn, you help out and earn some money: count it and tap how much you got. In Spend, you go shopping: tap money in your wallet to put it on the counter, then press Pay. If you pay too much, count your change! In Save, tap money to drop it into your piggy bank and press Done saving. Save enough to buy the toy you want!</p>
+<button id="go">Start day 1</button>
+</div>
+</div>
+<div class="over" id="pv" hidden><div><div class="big">Paused</div><p id="pvP"></p><button id="pgo">▶ Keep playing</button></div></div>
+</div>
+<div class="acts"><button id="undo" class="ghost" hidden>↩ Take back</button><button id="act" hidden>💵 Pay</button></div>
+<p id="msg" aria-live="polite"></p>
+<footer>Tap ❚❚ Pause to take a break (P on a keyboard). Your toys and best day are saved on this device.</footer>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),c=cv.getContext('2d'),$=i=>document.getElementById(i),
+ov=$('ov'),ovP=$('ovP'),go=$('go'),msgEl=$('msg'),act=$('act'),undo=$('undo');
+const WW=600,WH=874,TOP=74;
+let W=0,H=0,dpr=1,S=1,OX=0,OY=0,best=0,toys=[],g=null,last=0,paused=false,T=0,ac=null;
+try{best=+localStorage.getItem('piggyBankBest')||0;toys=JSON.parse(localStorage.getItem('piggyBankToys')||'[]')}catch(e){}
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;S=Math.min(W/WW,H/WH);OX=(W-WW*S)/2;OY=(H-WH*S)/2}
+new ResizeObserver(size).observe(cv);size();
+function tone(f,d=.12,type='sine',v=.12,slide=0){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+const coinSnd=()=>{tone(1320,.06,'triangle',.08);setTimeout(()=>tone(1760,.08,'triangle',.07),50)};
+
+// ---------- money ----------
+const DEN={b10:{v:1000,bill:1,col:'#7fc98a'},b5:{v:500,bill:1,col:'#9fd88f'},b1:{v:100,bill:1,col:'#b9e6a6'},
+  q:{v:25,r:27,col:'#d7dde3',name:'quarter'},d:{v:10,r:20,col:'#e3e8ec',name:'dime'},n:{v:5,r:24,col:'#c9cfd4',name:'nickel'},p:{v:1,r:22,col:'#d9894a',name:'penny'}};
+const ORDER=['b10','b5','b1','q','d','n','p'];
+function tier(l){return l<=3?['b1']:l<=6?['b5','b1']:l<=10?['b5','b1','q']:l<=14?['b5','b1','q','d']:ORDER}
+const fmt=v=>v%100===0?'$'+v/100:v<100?v+'¢':'$'+(v/100).toFixed(2);
+const sum=a=>a.reduce((s,k)=>s+DEN[k].v,0);
+const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+function change(v,dens){const out=[];for(const k of ORDER){if(!dens.includes(k)&&k!=='p'&&k!=='n'&&k!=='d')continue;while(DEN[k].v<=v){out.push(k);v-=DEN[k].v}}return out}
+function drawMoney(k,x,y,s=1){const d=DEN[k];c.save();c.translate(x,y);c.scale(s,s);
+  if(d.bill){c.fillStyle='rgba(0,0,0,.15)';rr(-44,-20,92,48,6);c.fill();c.fillStyle=d.col;rr(-46,-24,92,48,6);c.fill();c.strokeStyle='#3d8a4c';c.lineWidth=2.5;rr(-41,-19,82,38,4);c.stroke();
+    c.fillStyle='#e9f8e3';c.beginPath();c.ellipse(0,0,15,15,0,0,6.28);c.fill();c.strokeStyle='#3d8a4c';c.stroke();
+    c.fillStyle='#24642f';c.font='700 18px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('$'+d.v/100,0,1);
+    c.font='700 12px Fredoka,sans-serif';c.fillText(d.v/100,-31,-10);c.fillText(d.v/100,31,10)}
+  else{c.fillStyle='rgba(0,0,0,.15)';c.beginPath();c.arc(2,3,d.r,0,6.28);c.fill();c.fillStyle=d.col;c.beginPath();c.arc(0,0,d.r,0,6.28);c.fill();
+    c.strokeStyle=k==='p'?'#9c5524':'#8b949b';c.lineWidth=2.5;c.beginPath();c.arc(0,0,d.r-4,0,6.28);c.stroke();
+    c.fillStyle=k==='p'?'#5e2f10':'#3c454c';c.font=`700 ${d.r>22?16:13}px Fredoka,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(d.v+'¢',0,1)}
+  c.restore()}
+function moneyW(k){return DEN[k].bill?100:DEN[k].r*2+10}
+function layoutMoney(list,cx,y,maxW){const rows=[[]];let w=0;for(const k of list){const mw=moneyW(k);if(w+mw>maxW&&rows[rows.length-1].length){rows.push([]);w=0}rows[rows.length-1].push(k);w+=mw}
+  const out=[];rows.forEach((r,ri)=>{const tw=r.reduce((a,k)=>a+moneyW(k),0);let x=cx-tw/2;for(const k of r){const mw=moneyW(k);out.push({k,x:x+mw/2,y:y+ri*58});x+=mw}});return out}
+
+// ---------- game data ----------
+const GOALS=[{e:'🧸',n:'Teddy bear',p:500},{e:'⚽',n:'Soccer ball',p:1000},{e:'🪁',n:'Kite',p:1500},{e:'🛴',n:'Scooter',p:2500},{e:'🚲',n:'Bike',p:4000},{e:'🎸',n:'Guitar',p:5000},{e:'🛹',n:'Skateboard',p:6000},{e:'🏀',n:'Basketball hoop',p:7500},{e:'🔭',n:'Telescope',p:9000}];
+const CHORES=[['🐶','You fed the dog!'],['🌱','You watered the plants!'],['🧹','You swept the floor!'],['🍽️','You set the table!'],['🧸','You tidied your toys!'],['🚗','You helped wash the car!'],['📚','You read a whole book!'],['👕','You folded the laundry!']];
+const GIVERS=['Mom','Dad','Grandma','Grandpa','Auntie','Uncle'];
+const SHOP=[['🍦','an ice cream'],['🍪','a cookie'],['🧃','a juice box'],['🎈','a balloon'],['🍎','an apple'],['🖍️','crayons'],['🍭','a lollipop'],['📒','a notebook'],['🧁','a cupcake'],['🪀','a yo-yo'],['🍌','a banana'],['🥨','a pretzel']];
+
+function say(t){msgEl.textContent=t}
+function hud(){$('rd').textContent='Day '+(g?g.lvl:1);$('tb').textContent='Toys '+toys.length;$('sv').textContent='🐷 Saved '+fmt(g?g.piggy:0);$('hi').textContent='Best day '+best}
+function newGame(){g={lvl:1,wallet:[],piggy:0,goal:0,tray:[],parts:[],fly:[],step:'',wait:0,next:null,shake:0};startDay();hud()}
+const PANELS=[{k:'earn',name:'Earn',e:'💪',col:'#ffd23f',bg:'#fff8dc'},{k:'spend',name:'Spend',e:'🛍️',col:'#5ab8ff',bg:'#e8f5ff'},{k:'save',name:'Save',e:'🐷',col:'#ff6fa8',bg:'#fff0f6'}];
+function startDay(){g.done={};g.shop=null;earnStep();g.panel='earn';say(`Day ${g.lvl}! Earn money, then choose: Spend OR Save. `+msgEl.textContent.replace(/^Day \d+! /,''))}
+function returnTray(){if(g.tray.length){g.wallet.push(...g.tray);g.tray=[];sortW()}g.fly=[]}
+function openPanel(k){if(!g||g.wait>0||paused)return;if(g.step==='change'){say('Count your change first!');return}
+  returnTray();g.party=null;g.panel=k;tone(600,.05,'triangle',.06);
+  const other=k==='spend'?'save':k==='save'?'spend':null;
+  if(g.done[k]){g.step='done';say(`${PANELS.find(p=>p.k===k).name} is done for today! ✓`)}
+  else if(other&&g.done[other]){g.step='locked';say(`You chose to ${other} today. You can ${k} tomorrow!`)}
+  else if(k==='earn'){g.step='earn';g.choices=g.earn.choices;say(`${g.earn.chore[1]} ${g.earn.who} gives you some money. How much is it?`)}
+  else if(k==='spend'){if(!sum(g.wallet)){g.step='empty';say('Your wallet is empty! Tap 💪 Earn to get some money first.')}else spendStep()}
+  else saveStep();syncBtns()}
+const dayDone=()=>g.done.earn&&(g.done.spend||g.done.save);
+function afterDone(){if(dayDone()){later(g.party?3:1.6,endDay);return}
+  if(!g.done.earn)later(1.3,()=>openPanel('earn'));else say('Now you choose! 🛍️ Spend your money OR 🐷 Save it. You can only pick one today!')}
+function choiceBtns(){return[{k:'spend',x:70,y:220,w:210,h:150},{k:'save',x:320,y:220,w:210,h:150}]}
+function earnStep(){const l=g.lvl,dens=tier(l),n=Math.min(8,2+Math.floor(l/2)+rnd(2));let list=[];
+  for(let i=0;i<n;i++)list.push(pick(dens));
+  if(l>3&&!list.some(k=>k===dens[0]))list[0]=dens[0];
+  list.sort((a,b)=>DEN[b].v-DEN[a].v);const tot=sum(list);
+  const vals=new Set([tot]);const step=DEN[list[list.length-1]].v;let tries=0;
+  while(vals.size<3&&tries++<50){const d=(rnd(2)?1:-1)*(1+rnd(2))*pick([step,DEN[pick(list)].v]);if(tot+d>0)vals.add(tot+d)}
+  const ch=pick(CHORES);g.step='earn';g.earn={list,tot,chore:ch,who:pick(GIVERS)};g.earn.choices=g.choices=[...vals].sort(()=>Math.random()-.5);g.tries=0;
+  say(`Day ${l}! ${ch[1]} ${g.earn.who} gives you some money. How much is it?`);syncBtns()}
+function spendStep(){const l=g.lvl,tot=sum(g.wallet);
+  if(g.shop&&g.shop.price<=tot){g.step='spend';g.tray=[];say(`${cap(g.shop.item[1])} costs ${fmt(g.shop.price)}. Tap your money to put it on the counter, then press Pay.`);syncBtns();return}
+  let price;const item=pick(SHOP);
+  if(l<7){const sub=g.wallet.filter(()=>Math.random()<.5);if(!sub.length)sub.push(pick(g.wallet));price=sum(sub);if(price===tot&&g.wallet.length>1)price-=DEN[g.wallet.slice().sort((a,b)=>DEN[a].v-DEN[b].v)[0]].v}
+  else{const unit=l<=10?25:l<=14?10:1;price=Math.max(unit,Math.round(tot*(.3+Math.random()*.5)/unit)*unit);if(price>=tot)price=tot}
+  g.step='spend';g.shop={item,price};g.tray=[];
+  say(`Shopping time! ${cap(item[1])} costs ${fmt(price)}. Tap your money to put ${fmt(price)} on the counter, then press Pay.`);syncBtns()}
+function saveStep(){g.step='save';g.tray=[];if(!g.wallet.length){say('Your wallet is empty! Press Done saving.')}
+  else say(`Now save! Tap money to drop it in your piggy bank for the ${GOALS[g.goal%GOALS.length].n.toLowerCase()}. Keep some if you like, then press Done saving.`);syncBtns()}
+const goalOf=()=>{const b=GOALS[g.goal%GOALS.length];return{...b,p:b.p+Math.floor(g.goal/GOALS.length)*5000}};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function later(s,fn){g.wait=s;g.next=fn;syncBtns()}
+function syncBtns(){const busy=!g||g.wait>0;act.hidden=!g||!(g.step==='spend'||g.step==='save');act.textContent=g&&g.step==='save'?'🐷 Done saving':'💵 Pay';act.disabled=busy;
+  undo.hidden=act.hidden;undo.disabled=busy||!g||!g.tray.length}
+function burst(x,y,n=18,cols=['#ffd23f','#ff6fa8','#6fd18f','#7fd8ff']){for(let i=0;i<n;i++){const a=i/n*6.28;g.parts.push({x,y,vx:Math.cos(a)*160,vy:Math.sin(a)*160-40,l:.8,c:cols[i%cols.length],r:4})}}
+function answer(v){if(g.wait>0)return;
+  if(g.step==='earn'){if(v===g.earn.tot){[659,784,988].forEach((f,i)=>setTimeout(()=>tone(f,.12,'triangle',.1),i*80));burst(300,330);
+      say(`Yes! You got ${fmt(v)}. It goes in your wallet.`);g.earn.list.forEach((k,i)=>setTimeout(coinSnd,i*90));
+      g.wallet.push(...g.earn.list);sortW();g.done.earn=1;g.step='done';afterDone()}
+    else{g.tries++;tone(220,.2,'sawtooth',.05,.7);g.shake=.4;say(g.tries>=2?`Let's count together: ${countHelp(g.earn.list)}`:'Not quite! Count again.')}}
+  else if(g.step==='change'){const ok=v===g.chg.back;if(ok){[659,784,988].forEach((f,i)=>setTimeout(()=>tone(f,.12,'triangle',.1),i*80));burst(300,330);
+      say(`Right! Your change is ${fmt(v)}. It goes back in your wallet.`);g.wallet.push(...g.chg.coins);sortW();g.done.spend=1;g.step='done';afterDone()}
+    else{g.tries++;tone(220,.2,'sawtooth',.05,.7);g.shake=.4;say(g.tries>=2?`You paid ${fmt(g.chg.paid)}. Take away ${fmt(g.chg.price)}. What's left?`:'Not quite! Try again.')}}}
+function countHelp(list){let t=0;return list.map(k=>{t+=DEN[k].v;return fmt(t)}).join(', ')+'!'}
+function sortW(){g.wallet.sort((a,b)=>DEN[b].v-DEN[a].v)}
+function tapWallet(k){if(!g||g.wait>0||paused||!(g.step==='spend'||g.step==='save'))return;const i=g.wallet.indexOf(k);if(i<0)return;
+  g.wallet.splice(i,1);g.tray.push(k);coinSnd();
+  if(g.step==='save'){g.fly.push({k,x:0,y:0,t:0})}
+  const t=sum(g.tray);if(g.step==='spend')say(`On the counter: ${fmt(t)} of ${fmt(g.shop.price)}`);else say(`Piggy bank: ${fmt(g.piggy+t)} of ${fmt(goalOf().p)}`);syncBtns()}
+function trayLayout(){return g.step==='spend'?layoutMoney(g.tray,WW/2,250,WW-100).map(m=>({...m,s:1})):layoutMoney(g.tray,WW/2,452,WW-60).map(m=>({...m,s:.7}))}
+function removeAt(i){if(!g||g.wait>0)return;const k=g.tray.splice(i,1)[0];g.wallet.push(k);sortW();tone(500,.06,'sine',.06);
+  const t=sum(g.tray);say(g.step==='spend'?`On the counter: ${fmt(t)} of ${fmt(g.shop.price)}`:`Piggy bank: ${fmt(g.piggy+t)} of ${fmt(goalOf().p)}`);syncBtns()}
+function takeBack(){if(!g||!g.tray.length||g.wait>0)return;const k=g.tray.pop();g.wallet.push(k);sortW();tone(500,.06,'sine',.06);
+  const t=sum(g.tray);say(g.step==='spend'?`On the counter: ${fmt(t)} of ${fmt(g.shop.price)}`:`Piggy bank: ${fmt(g.piggy+t)} of ${fmt(goalOf().p)}`);syncBtns()}
+function doAct(){if(!g||g.wait>0||paused)return;const t=sum(g.tray);
+  if(g.step==='spend'){const p=g.shop.price;
+    if(t===p){[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.12,'triangle',.1),i*80));burst(300,250);g.tray=[];say(`You bought ${g.shop.item[1]}! Yum, thank you!`);g.done.spend=1;g.step='done';afterDone()}
+    else if(t<p){tone(260,.15,'sine',.06);say(`Not enough yet! You need ${fmt(p-t)} more.`)}
+    else if(g.lvl>=7){const back=t-p,coins=change(back,tier(g.lvl));g.step='change';g.chg={paid:t,price:p,back,coins};g.tray=[];g.tries=0;
+      const unit=g.lvl<=10?25:g.lvl<=14?10:1,vals=new Set([back]);let tries=0;while(vals.size<3&&tries++<40){const d=(rnd(2)?1:-1)*pick([unit,unit*2,100]);if(back+d>0)vals.add(back+d)}
+      g.choices=[...vals].sort(()=>Math.random()-.5);say(`You paid ${fmt(t)} for ${fmt(p)}. How much change do you get back?`);syncBtns()}
+    else{tone(260,.15,'sine',.06);say(`That's too much! Tap ↩ Take back until you have ${fmt(p)}.`)}}
+  else if(g.step==='save'){g.piggy+=t;g.tray=[];g.fly=[];
+    if(!t){tone(260,.15,'sine',.06);say('Tap money in your wallet to drop it in the piggy first!');return}coinSnd();say(`You saved ${fmt(t)}! Great job.`);
+    const gl=goalOf();if(g.piggy>=gl.p){g.piggy-=gl.p;toys.push(gl.e);try{localStorage.setItem('piggyBankToys',JSON.stringify(toys.slice(-40)))}catch(e){}g.goal++;g.party=gl;hud();
+      [523,659,784,1047,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.14,'triangle',.1),i*110));
+      for(let i=0;i<70;i++)g.parts.push({x:Math.random()*WW,y:-10,vx:(Math.random()-.5)*60,vy:60+Math.random()*150,l:2.6,c:['#ffd23f','#ff6fa8','#6fd18f','#7fd8ff','#fff'][i%5],r:4,sq:1});
+      say(`Hooray! You saved enough and bought the ${gl.n.toLowerCase()}! ${gl.e}`);g.done.save=1;g.step='done';afterDone()}
+    else{g.done.save=1;g.step='done';afterDone()}hud()}}
+function endDay(){g.party=null;if(g.lvl>best){best=g.lvl;try{localStorage.setItem('piggyBankBest',best)}catch(e){}}g.lvl++;hud();startDay();syncBtns()}
+
+// ---------- update/draw ----------
+function update(dt){T+=dt;if(!g)return;for(const p of g.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.sq)p.vy+=220*dt;p.l-=dt}g.parts=g.parts.filter(p=>p.l>0);
+  if(paused)return;g.shake=Math.max(0,g.shake-dt);for(const f of g.fly)f.t+=dt*2.2;g.fly=g.fly.filter(f=>f.t<1);
+  if(g.wait>0){g.wait-=dt;if(g.wait<=0){const f=g.next;g.next=null;g.wait=0;if(f)f();syncBtns()}}}
+function rr(x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function emoji(ch,x,y,size){c.font=`${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(ch,x,y+size*.05)}
+function text(t,x,y,sz,col='#1d3a25',al='center',w){c.fillStyle=col;c.font=`700 ${sz}px Fredoka,sans-serif`;c.textAlign=al;c.textBaseline='middle';w?c.fillText(t,x,y,w):c.fillText(t,x,y)}
+function wrapText(t,x,y,sz,maxW,lh){c.font=`700 ${sz}px Fredoka,sans-serif`;const words=t.split(' ');let line='',yy=y;for(const w of words){const tt=line?line+' '+w:w;if(c.measureText(tt).width>maxW&&line){text(line,x,yy,sz);line=w;yy+=lh}else line=tt}text(line,x,yy,sz)}
+function card(){c.fillStyle='#fff';c.strokeStyle='#6fd18f';c.lineWidth=4;rr(14,12,WW-28,150,18);c.fill();c.stroke()}
+function drawPiggy(x,y,s,amt){c.save();c.translate(x,y);c.scale(s,s);const pk='#ff9ec4',dk='#e5679b';
+  c.fillStyle=dk;for(const lx of[-34,-12,14,36])rr(lx-8,34,16,24,6),c.fill();
+  c.fillStyle=pk;c.beginPath();c.ellipse(0,0,70,54,0,0,6.28);c.fill();c.beginPath();c.moveTo(-34,-40);c.lineTo(-22,-68);c.lineTo(-8,-46);c.fill();c.beginPath();c.moveTo(18,-48);c.lineTo(30,-70);c.lineTo(40,-40);c.fill();
+  c.fillStyle=dk;c.beginPath();c.ellipse(70,6,16,20,0,0,6.28);c.fill();c.fillStyle='#b8406f';c.beginPath();c.arc(66,2,3.5,0,6.28);c.arc(74,10,3.5,0,6.28);c.fill();
+  c.fillStyle='#3a1f30';c.beginPath();c.arc(42,-16,5,0,6.28);c.fill();c.strokeStyle=dk;c.lineWidth=5;c.beginPath();c.arc(-78,0,10,-1,3);c.stroke();
+  c.fillStyle='#b8406f';rr(-22,-56,44,8,4);c.fill();
+  c.restore();text(fmt(amt),x,y+8*s,26*s,'#7a1f48')}
+function drawScene(){const sh=g.shake?Math.sin(T*60)*6*g.shake:0;
+  if(g.step==='earn'){card();emoji(g.earn.chore[0],70,70,58);wrapText(g.earn.chore[1]+' '+g.earn.who+' gives you:',340,52,22,400,28);text('How much money is it?',340,118,20,'#2f9a52');
+    c.fillStyle='#fffbe8';rr(30,180,WW-60,200,18);c.fill();
+    const lay=layoutMoney(g.earn.list,WW/2,232,WW-100);for(const m of lay)drawMoney(m.k,m.x+sh,m.y);
+    drawChoices(410)}
+  else if(g.step==='change'){card();emoji(g.shop.item[0],70,70,58);wrapText(`You paid ${fmt(g.chg.paid)}. It costs ${fmt(g.chg.price)}.`,340,56,22,400,28);text('How much change do you get back?',340,118,20,'#2f9a52');
+    c.fillStyle='#fffbe8';rr(30,180,WW-60,200,18);c.fill();text(`${fmt(g.chg.paid)}  −  ${fmt(g.chg.price)}  =  ?`,WW/2+sh,280,40,'#7a1f48');drawChoices(410)}
+  else if(g.step==='spend'){card();emoji(g.shop.item[0],70+(g.bought?Math.sin(T*12)*6:0),70,62);text(cap(g.shop.item[1].replace(/^an? /,'')),340,52,26);text('costs '+fmt(g.shop.price),340,96,34,'#d0306f');
+    // counter
+    c.fillStyle='#d8a86c';rr(30,180,WW-60,220,18);c.fill();c.fillStyle='#c48f50';rr(30,360,WW-60,40,[0,0,18,18]);c.fill();
+    text(g.tray.length?'Shop counter (tap money to take it back)':'Shop counter',WW/2,200,18,'#6b4318');
+    const lay=layoutMoney(g.tray,WW/2,250,WW-100);for(const m of lay)drawMoney(m.k,m.x,m.y);
+    const t=sum(g.tray);text(`${fmt(t)} of ${fmt(g.shop.price)}`,WW/2,380,26,t===g.shop.price?'#1d7a3a':'#fff');
+    progress(60,420,WW-120,16,Math.min(1,t/g.shop.price),t>g.shop.price?'#ff9f43':'#6fd18f')}
+  else if(g.step==='save'){const gl=goalOf();card();emoji(gl.e,70,72,62);text('Saving for:',340,44,20,'#2f9a52');text(gl.n,340,78,28);
+    const t=g.piggy+sum(g.tray);progress(170,112,WW-210,20,Math.min(1,t/gl.p),'#ff6fa8');text(`${fmt(t)} of ${fmt(gl.p)}`,340,142,18,'#7a1f48');
+    c.fillStyle='#fff0f6';rr(30,180,WW-60,240,18);c.fill();drawPiggy(WW/2,310,1.25+(g.fly.length?.04:0),t);
+    if(g.tray.length){text('Going in the piggy (tap to take out):',WW/2,418,15,'#7a1f48');for(const m of trayLayout())drawMoney(m.k,m.x,m.y,m.s)}
+    for(const f of g.fly){const tt=f.t,x=WW/2,y=160+tt*120;c.globalAlpha=1-tt*.6;drawMoney(f.k,x,y,.8-tt*.4);c.globalAlpha=1}}
+  if(g.party){c.fillStyle='rgba(255,255,255,.9)';rr(60,190,WW-120,220,24);c.fill();emoji(g.party.e,WW/2,270,90+Math.sin(T*6)*8);text('You bought it!',WW/2,370,34,'#d0306f')}}
+function progress(x,y,w,h,f,col){c.fillStyle='rgba(0,0,0,.12)';rr(x,y,w,h,h/2);c.fill();if(f>0){c.fillStyle=col;rr(x,y,Math.max(h,w*f),h,h/2);c.fill()}}
+function choiceRects(y){const n=g.choices.length,w=150,gap=24,x0=WW/2-(n*w+(n-1)*gap)/2;return g.choices.map((v,i)=>({v,x:x0+i*(w+gap),y,w,h:76}))}
+function drawChoices(y){for(const r of choiceRects(y)){c.fillStyle='#b83a72';rr(r.x,r.y+5,r.w,r.h,18);c.fill();c.fillStyle='#ff6fa8';rr(r.x,r.y,r.w,r.h,18);c.fill();text(fmt(r.v),r.x+r.w/2,r.y+r.h/2,34,'#fff')}}
+function walletTiles(){const tr=tier(g?g.lvl:1),dens=ORDER.filter(k=>tr.includes(k)||(g&&g.wallet.includes(k))),n=dens.length,rows=n>4?2:1,per=Math.ceil(n/rows),gap=Math.min(140,(WW-40)/per);
+  return dens.map((k,i)=>{const r=Math.floor(i/per),inRow=r<rows-1?per:n-per*(rows-1),col=i-r*per;return{k,x:WW/2+(col-(inRow-1)/2)*gap,y:rows===1?660:612+r*104,w:gap-12,h:94}})}
+function drawWallet(){c.fillStyle='#8a5a2b';rr(8,520,WW-16,272,22);c.fill();c.fillStyle='#a8743d';rr(16,528,WW-32,256,18);c.fill();
+  text(`👛 Wallet: ${fmt(sum(g?g.wallet:[]))}`,WW*.3,552,22,'#fff');c.fillStyle='#ff9ec4';rr(WW*.55,534,WW*.36,36,18);c.fill();text(`🐷 Saved: ${fmt(g?g.piggy+(g.step==='save'?sum(g.tray):0):0)}`,WW*.73,552,22,'#7a1f48');
+  const live=g&&(g.step==='spend'||g.step==='save')&&!g.wait;
+  for(const t of walletTiles()){const cnt=g?g.wallet.filter(k=>k===t.k).length:0;c.globalAlpha=cnt?1:.45;c.fillStyle=live&&cnt?'#fff7dc':'#e9d6b4';rr(t.x-t.w/2,t.y-t.h/2,t.w,t.h,16);c.fill();
+    if(live&&cnt){c.strokeStyle='#ffd23f';c.lineWidth=3+Math.sin(T*5)*1.5;c.stroke()}
+    const sc=Math.min(1,(t.w-16)/96);drawMoney(t.k,t.x,t.y-10,sc);text('× '+cnt,t.x,t.y+32,18,'#5a3a18');c.globalAlpha=1}}
+function drawTabs(){const w=(WW-40)/3;PANELS.forEach((p,i)=>{const x=14+i*(w+6),on=g&&g.panel===p.k,dn=g&&g.done[p.k];
+    c.fillStyle='rgba(0,0,0,.15)';rr(x,10,w,60,16);c.fill();c.fillStyle=on?p.col:'#ffffff';rr(x,on?6:8,w,60,16);c.fill();if(on){c.strokeStyle='#1d3a25';c.lineWidth=3;c.stroke()}
+    emoji(p.e,x+30,(on?36:38),28);text(p.name,x+w/2+16,on?36:38,24,on?'#1d3a25':'#4a6a52');
+    if(dn){c.fillStyle='#2f9a52';c.beginPath();c.arc(x+w-14,14,13,0,6.28);c.fill();text('✓',x+w-14,15,18,'#fff')}
+    else if(g&&((p.k==='spend'&&g.done.save)||(p.k==='save'&&g.done.spend)))emoji('🔒',x+w-14,16,20)
+    else if(g&&!on&&!g.wait){c.globalAlpha=.5+Math.sin(T*4+i)*.3;c.fillStyle=p.col;c.beginPath();c.arc(x+w-14,14,7,0,6.28);c.fill();c.globalAlpha=1}})}
+function drawPanelInfo(){const p=PANELS.find(q=>q.k===g.panel);
+  if(g.step==='empty'){card();emoji('👛',70,72,58);text('Your wallet is empty!',340,60,26);text('Tap 💪 Earn to get money first.',340,104,20,'#2f9a52');emoji('🛒',WW/2,300,110)}
+  else if(g.step==='locked'){const o=g.done.spend?PANELS[1]:PANELS[2];card();emoji('🔒',70,72,54);text(`You chose ${o.name} today!`,340,60,26);text(`${p.name} opens again tomorrow.`,340,104,20,'#2f9a52');emoji(o.e,WW/2,300,110)}
+  else if(g.step==='done'){card();emoji(p.e,70,72,58);text(p.name+' is done for today!',340,60,26);
+    if(g.done.earn&&!g.done.spend&&!g.done.save){text('Now pick ONE:',340,104,22,'#d0306f');
+      for(const b of choiceBtns()){const q=PANELS.find(z=>z.k===b.k),bob=Math.sin(T*4+(b.k==='save'?1:0))*4;c.fillStyle='rgba(0,0,0,.15)';rr(b.x,b.y+6,b.w,b.h,22);c.fill();c.fillStyle=q.col;rr(b.x,b.y+bob,b.w,b.h,22);c.fill();
+        emoji(q.e,b.x+b.w/2,b.y+55+bob,62);text(q.name,b.x+b.w/2,b.y+120+bob,30,'#1d3a25')}text('or',WW/2,295,26,'#7a5068')}
+    else{text('Great day! See you tomorrow.',340,104,20,'#2f9a52');emoji('✅',WW/2,300,100+Math.sin(T*4)*5)}}}
+function draw(){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);c.setTransform(dpr*S,0,0,dpr*S,dpr*OX,dpr*OY);
+  c.fillStyle='#f3fff5';c.fillRect(-1000,-1000,WW+2000,WH+2000);c.fillStyle='#dff5e4';for(let x=-40;x<WW+40;x+=48)c.fillRect(x,0,24,600);
+  if(!g){drawTabs();c.translate(0,TOP);drawPiggy(WW/2,260,1.6,0);drawMoney('b5',150,430);drawMoney('b1',300,430);drawMoney('q',420,430);drawMoney('d',480,430);drawWallet();return}
+  drawTabs();c.translate(0,TOP);{const p=PANELS.find(q=>q.k===g.panel);c.fillStyle=p.bg;c.strokeStyle=p.col;c.lineWidth=4;rr(8,2,WW-16,508,20);c.fill();c.stroke()}if(g.step==='empty'||g.step==='done')drawPanelInfo();else drawScene();drawWallet();
+  for(const p of g.parts){c.globalAlpha=Math.max(0,Math.min(1,p.l*1.5));c.fillStyle=p.c;if(p.sq)c.fillRect(p.x,p.y,p.r*2,p.r);else{c.beginPath();c.arc(p.x,p.y,p.r,0,6.28);c.fill()}}c.globalAlpha=1}
+
+// ---------- input ----------
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!g||paused)return;const b=cv.getBoundingClientRect(),x=(e.clientX-b.left-OX)/S,y0=(e.clientY-b.top-OY)/S,y=y0-TOP;
+  if(y0<74){const w=(WW-40)/3;PANELS.forEach((p,i)=>{const px=14+i*(w+6);if(x>px&&x<px+w)openPanel(p.k)});return}
+  if(g.step==='done'&&g.done.earn&&!g.done.spend&&!g.done.save){for(const b of choiceBtns())if(x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h){openPanel(b.k);return}}
+  if(g.step==='earn'||g.step==='change'){for(const r of choiceRects(410))if(x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h)answer(r.v)}
+  if((g.step==='spend'||g.step==='save')&&g.tray.length){const L=trayLayout();for(let i=L.length-1;i>=0;i--){const m=L[i],d=DEN[m.k],hw=(d.bill?46:d.r)*m.s,hh=(d.bill?24:d.r)*m.s;if(Math.abs(x-m.x)<hw+4&&Math.abs(y-m.y)<hh+4){removeAt(i);return}}}
+  for(const t of walletTiles())if(Math.abs(x-t.x)<t.w/2&&Math.abs(y-t.y)<t.h/2)tapWallet(t.k)});
+act.addEventListener('click',()=>{doAct();act.blur()});undo.addEventListener('click',()=>{takeBack();undo.blur()});
+addEventListener('keydown',e=>{if(!g||!ov.hidden)return;if(e.key==='p'||e.key==='P')setPause(!paused);if(e.key==='Enter')doAct();if(e.key==='Backspace')takeBack();
+  const i='123'.indexOf(e.key);if(i>=0&&(g.step==='earn'||g.step==='change')&&g.choices[i]!=null)answer(g.choices[i])});
+go.addEventListener('click',()=>{ov.hidden=true;paused=false;newGame();tone(440,.1);go.blur()});
+
+// ---------- pause ----------
+const pz=$('pz'),pv=$('pv');$('pvP').textContent=ovP.textContent;
+function setPause(v){if(!g||!ov.hidden)v=false;paused=v}
+pz.addEventListener('click',()=>{setPause(!paused);pz.blur()});$('pgo').addEventListener('click',()=>{setPause(false);$('pgo').blur()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+function syncPz(){const run=!!g&&ov.hidden,t=paused&&run?'▶ Play':'❚❚ Pause';if(pz.textContent!==t)pz.textContent=t;pz.disabled=!run;
+  pz.setAttribute('aria-pressed',paused&&run);const sh=!(paused&&run);if(pv.hidden!==sh){pv.hidden=sh;if(!sh)$('pgo').focus()}}
+function loop(t){syncPz();const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

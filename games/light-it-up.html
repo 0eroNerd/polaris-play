@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light It Up</title>
+<meta name="claude:search" content="Light It Up is a circuit puzzle game for kids. Tap wire tiles to turn them and connect the battery to the light bulbs. Electricity glows along the wires from the plus side, and the bulbs only light up when the wires make one full loop back to the minus side, just like a real circuit. Bigger boards and more bulbs every level. A rotate-the-pipes style puzzle that teaches how circuits work, for phones and tablets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2ff,#141a2e);--ink:light-dark(#1c2340,#eaf0ff);--rock:light-dark(#26305e,#1c2448);--acc:#ffb703;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:Fredoka,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:700 19px Fredoka,sans-serif;min-height:52px;padding:0 28px;border:0;border-radius:16px;background:#ff7a00;color:#fff;cursor:pointer;box-shadow:0 4px 0 #a84d00}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #a84d00}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:760px;margin:0 auto;padding:16px}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-bottom:10px;border-radius:12px;background:rgba(0,0,0,.08);color:inherit;font-weight:700;text-decoration:none}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(36px,7vw,54px);color:var(--acc);text-shadow:0 3px 0 var(--rock)}
+.hud{display:flex;gap:8px;flex-wrap:wrap}
+.hud span{background:var(--rock);color:#fff;border-radius:10px;padding:4px 12px;font-weight:700}
+.frame{position:relative;background:var(--rock);padding:12px;border-radius:22px;box-shadow:0 8px 0 #0f1430,inset 0 0 0 4px #4a57a8}
+canvas{display:block;width:100%;height:clamp(380px,96vw,min(72vh,660px));border-radius:12px;background:#1c2448;touch-action:none;cursor:pointer}
+.over{position:absolute;inset:12px;display:grid;place-items:center;text-align:center;background:rgba(10,14,40,.82);color:#fff;border-radius:12px;padding:20px;overflow:auto}
+.over[hidden]{display:none}
+.over .big{font-size:clamp(36px,8vw,58px);color:var(--sun);text-shadow:0 3px 0 #a84d00}
+.over p{max-width:38ch;margin:10px auto 18px}
+.row{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.row button{min-height:44px;font-size:16px;padding:0 18px;background:var(--rock);box-shadow:0 4px 0 #0f1430}
+#msg{min-height:2.8em;margin:12px 0 0;text-align:center;font-size:20px;font-weight:700}
+.pz{min-height:44px;padding:0 16px;font-size:16px}.pz:disabled{opacity:.45;cursor:default}
+footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
+</style>
+<main><a class="back" href="../index.html">← All games</a>
+<header>
+<h1>Light It Up</h1>
+<div class="hud"><span id="rd">Level 1</span><span id="mv">Turns 0</span><span id="sc">Stars 0</span><button id="pz" class="pz" aria-pressed="false" disabled>❚❚ Pause</button></div>
+</header>
+<div class="frame">
+<canvas id="cv" aria-label="Light It Up game: a grid of wire tiles, a battery and light bulbs"></canvas>
+<div class="over" id="ov">
+<div>
+<div class="big" id="ovT">Make a circuit!</div>
+<p id="ovP">Electricity needs a full loop to work! Tap the wire tiles to turn them. Connect the wires from the battery's plus (+) side, through every light bulb, and back to the minus (−) side. The wires glow where electricity can reach. When the loop is closed, the bulbs light up! Finish in fewer turns to earn more stars.</p>
+<button id="go">Start</button>
+</div>
+</div>
+<div class="over" id="pv" hidden><div><div class="big">Paused</div><p id="pvP"></p><button id="pgo">▶ Keep playing</button></div></div>
+</div>
+<div class="row"><button id="hint">💡 Hint</button><button id="redo">↺ New puzzle</button></div>
+<p id="msg" aria-live="polite"></p>
+<footer>Tap ❚❚ Pause to take a break (P on a keyboard). Real tip: never play with wall plugs. Batteries are the safe way to learn!</footer>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),c=cv.getContext('2d'),$=i=>document.getElementById(i),
+ov=$('ov'),ovT=$('ovT'),ovP=$('ovP'),go=$('go'),msgEl=$('msg');
+const N=1,E=2,S=4,Wd=8,DIRS=[[N,0,-1,S],[E,1,0,Wd],[S,0,1,N],[Wd,-1,0,E]];
+let W=0,H=0,dpr=1,best=0,g=null,last=0,paused=false,T=0,ac=null,stars=0;
+try{stars=+localStorage.getItem('lightItUpStars')||0}catch(e){}
+const rot=m=>((m<<1)|(m>>3))&15;
+
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;c.setTransform(dpr,0,0,dpr,0,0)}
+new ResizeObserver(size).observe(cv);size();
+
+// ---------- sound ----------
+function tone(f,d=.12,type='sine',v=.12,slide=0){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+
+// ---------- puzzle ----------
+function makeLoop(n,grow){
+  // start with a 2x2 square loop, then push detours outward to make it wander
+  let ox=Math.floor(Math.random()*(n-1)),oy=Math.floor(Math.random()*(n-1));
+  let loop=[[ox,oy],[ox+1,oy],[ox+1,oy+1],[ox,oy+1]];
+  const key=(x,y)=>x+','+y;
+  for(let it=0;it<grow*30&&loop.length<grow;it++){
+    const set=new Set(loop.map(p=>key(...p)));const i=Math.floor(Math.random()*loop.length),a=loop[i],b=loop[(i+1)%loop.length];
+    const dx=b[0]-a[0],dy=b[1]-a[1],opts=[[-dy,dx],[dy,-dx]];const[px,py]=opts[Math.floor(Math.random()*2)];
+    const a2=[a[0]+px,a[1]+py],b2=[b[0]+px,b[1]+py];
+    if([a2,b2].some(([x,y])=>x<0||y<0||x>=n||y>=n||set.has(key(x,y))))continue;
+    loop.splice(i+1,0,a2,b2)}
+  return loop}
+function dirTo(a,b){const dx=b[0]-a[0],dy=b[1]-a[1];return dx===1?E:dx===-1?Wd:dy===1?S:N}
+function build(){
+  const lvl=g.lvl,n=Math.min(7,3+Math.ceil(lvl/2)),grow=Math.min(n*n-2,6+lvl*3),bulbs=Math.min(4,1+Math.floor(lvl/2));
+  let loop;for(let t=0;t<40;t++){loop=makeLoop(n,grow);const straight=loop.filter((p,i)=>{const a=loop[(i-1+loop.length)%loop.length],b=loop[(i+1)%loop.length];return a[0]===b[0]||a[1]===b[1]});if(straight.length>=bulbs+1)break}
+  const grid=Array.from({length:n},()=>Array.from({length:n},()=>null));
+  loop.forEach((p,i)=>{const a=loop[(i-1+loop.length)%loop.length],b=loop[(i+1)%loop.length];grid[p[1]][p[0]]={m:dirTo(p,a)|dirTo(p,b),kind:'wire',prev:a,next:b}});
+  const straightIdx=loop.map((p,i)=>i).filter(i=>{const t=grid[loop[i][1]][loop[i][0]];return t.m===(N|S)||t.m===(E|Wd)});
+  const bi=straightIdx.splice(Math.floor(Math.random()*straightIdx.length),1)[0],bp=loop[bi],bt=grid[bp[1]][bp[0]];
+  bt.kind='battery';bt.plus=dirTo(bp,loop[(bi+1)%loop.length]);bt.minus=dirTo(bp,loop[(bi-1+loop.length)%loop.length]);
+  for(let k=0;k<bulbs&&straightIdx.length;k++){const j=straightIdx.splice(Math.floor(Math.random()*straightIdx.length),1)[0],p=loop[j];grid[p[1]][p[0]].kind='bulb'}
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!grid[y][x]){const r=Math.random();grid[y][x]={m:r<.45?(N|S):r<.9?(N|E):0,kind:r<.9?'wire':'empty'};for(let k=Math.floor(Math.random()*4);k--;)grid[y][x].m=rot(grid[y][x].m)}
+  // scramble the loop tiles (battery stays put)
+  let min=0;for(const p of loop){const t=grid[p[1]][p[0]];if(t.kind==='battery')continue;t.sol=t.m;const k=1+Math.floor(Math.random()*3);for(let i=0;i<k;i++)t.m=rot(t.m);
+    if(t.m!==t.sol)min+=(t.m===(N|S)||t.m===(E|Wd))?1:k}
+  for(const row of grid)for(const t of row){t.ang=0;t.spin=0}
+  g.n=n;g.grid=grid;g.bat=bp;g.bulbs=bulbs;g.par=Math.max(loop.length,Math.round(min*1.4)+2);g.moves=0;g.done=false;g.glow=new Set();g.closed=false;trace();hud()}
+function trace(){
+  // follow the wire from the + side and see how far electricity gets
+  const n=g.n,glow=new Set(),[bx,by]=g.bat,bt=g.grid[by][bx];let x=bx,y=by,out=bt.plus,closed=false,lit=0;
+  for(let steps=0;steps<n*n+2;steps++){const d=DIRS.find(d=>d[0]===out),nx=x+d[1],ny=y+d[2];if(nx<0||ny<0||nx>=n||ny>=n)break;
+    const t=g.grid[ny][nx];if(!(t.m&d[3]))break;
+    if(nx===bx&&ny===by){closed=d[3]===bt.minus;break}
+    if(glow.has(nx+','+ny))break;glow.add(nx+','+ny);
+    const rest=t.m&~d[3];if(!rest||t.kind==='empty')break;out=[N,E,S,Wd].find(k=>rest&k);x=nx;y=ny}
+  let total=0;for(const row of g.grid)for(const t of row)if(t.kind==='bulb')total++;
+  for(const k of glow){const[x2,y2]=k.split(',').map(Number);if(g.grid[y2][x2].kind==='bulb')lit++}
+  g.glow=glow;g.closed=closed;g.allLit=closed&&lit===total;g.litCount=lit;g.total=total}
+
+// ---------- state ----------
+function say(t){msgEl.textContent=t}
+function hud(){$('rd').textContent='Level '+(g?g.lvl:1);$('mv').textContent='Turns '+(g?g.moves:0);$('sc').textContent='Stars '+stars}
+function newGame(){g={lvl:1,parts:[],wait:0,next:null,party:0};startLevel()}
+function startLevel(){build();g.party=0;say(g.lvl===1?'Tap a wire to turn it. Make a loop from + back to −!':`Level ${g.lvl}: light up ${g.bulbs} bulb${g.bulbs>1?'s':''}!`)}
+function later(s,fn){g.wait=s;g.next=fn}
+function layout(){const n=g.n,top=10,sz=Math.min((W-20)/n,(H-20)/n),x0=(W-sz*n)/2,y0=(H-sz*n)/2;return{sz,x0,y0}}
+function tap(px,py){
+  if(!g||paused||g.done)return;const{sz,x0,y0}=layout(),x=Math.floor((px-x0)/sz),y=Math.floor((py-y0)/sz);
+  if(x<0||y<0||x>=g.n||y>=g.n)return;const t=g.grid[y][x];
+  if(t.kind==='battery'){say('The battery stays put. Turn the wires around it!');tone(300,.08,'sine',.05);return}
+  if(t.kind==='empty')return;
+  t.m=rot(t.m);t.spin=1;g.moves++;hud();tone(420+Math.random()*60,.05,'triangle',.06);
+  const was=g.glow.size;trace();if(g.glow.size>was)tone(700+g.glow.size*20,.06,'sine',.05);
+  if(g.allLit)win();
+  else if(g.closed)say(`The loop is closed, but ${g.total-g.litCount} bulb${g.total-g.litCount>1?'s are':' is'} not on it yet!`)}
+function win(){g.done=true;g.party=.01;const s=g.moves<=g.par?3:g.moves<=g.par*1.6?2:1;stars+=s;try{localStorage.setItem('lightItUpStars',stars)}catch(e){}hud();
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.15,'triangle',.1),i*100));
+  say(`The bulbs are shining! You made a full circuit! ${'⭐'.repeat(s)}`);
+  const{sz,x0,y0}=layout();for(let y=0;y<g.n;y++)for(let x=0;x<g.n;x++)if(g.grid[y][x].kind==='bulb')for(let i=0;i<18;i++){const a=i/18*6.28;g.parts.push({x:x0+(x+.5)*sz,y:y0+(y+.5)*sz,vx:Math.cos(a)*160,vy:Math.sin(a)*160,l:.8,c:i%2?'#ffd23f':'#fff',r:3})}
+  later(2.6,()=>{g.lvl++;startLevel()})}
+function hint(){if(!g||g.done)return;for(let y=0;y<g.n;y++)for(let x=0;x<g.n;x++){const t=g.grid[y][x];if(t.sol!=null&&t.m!==t.sol&&!(t.kind!=='battery'&&isStraight(t.m)&&t.m===rot(rot(t.sol)))){t.hint=1.6;say('Try turning the blinking tile!');return}}}
+const isStraight=m=>m===(N|S)||m===(E|Wd);
+
+// ---------- update ----------
+function update(dt){T+=dt;if(!g)return;for(const p of g.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.l-=dt}g.parts=g.parts.filter(p=>p.l>0);
+  if(paused)return;if(g.party)g.party+=dt;
+  for(const row of g.grid)for(const t of row){t.spin=Math.max(0,t.spin-dt*8);if(t.hint)t.hint=Math.max(0,t.hint-dt)}
+  if(g.wait>0){g.wait-=dt;if(g.wait<=0&&g.next){const f=g.next;g.next=null;f()}}}
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function wirePath(m,cx,cy,h){for(const[d,dx,dy]of DIRS)if(m&d){c.moveTo(cx,cy);c.lineTo(cx+dx*h,cy+dy*h)}}
+function drawTile(t,x,y,sz,on){
+  const cx=x+sz/2,cy=y+sz/2,h=sz/2;
+  c.fillStyle=(Math.floor(x/sz)+Math.floor(y/sz))%2?'#26305e':'#2b3669';rr(x+2,y+2,sz-4,sz-4,sz*.14);c.fill();
+  if(t.hint&&Math.sin(T*14)>0){c.strokeStyle='#ffd23f';c.lineWidth=4;rr(x+4,y+4,sz-8,sz-8,sz*.14);c.stroke()}
+  if(t.kind==='empty'){c.fillStyle='rgba(255,255,255,.06)';c.beginPath();c.arc(cx,cy,sz*.08,0,6.28);c.fill();return}
+  c.save();c.translate(cx,cy);c.rotate(-t.spin*Math.PI/2);c.translate(-cx,-cy);
+  c.lineCap='round';
+  c.strokeStyle='#0f1430';c.lineWidth=sz*.24;c.beginPath();wirePath(t.m,cx,cy,h);c.stroke();
+  c.strokeStyle=on?'#ffd23f':'#d06a3a';c.lineWidth=sz*.14;c.beginPath();wirePath(t.m,cx,cy,h);c.stroke();
+  if(on){c.strokeStyle=`rgba(255,255,255,${.5+.4*Math.sin(T*10)})`;c.lineWidth=sz*.04;c.setLineDash([sz*.08,sz*.12]);c.lineDashOffset=-T*sz*.6;c.beginPath();wirePath(t.m,cx,cy,h);c.stroke();c.setLineDash([])}
+  c.fillStyle=on?'#ffd23f':'#b9b2a4';c.beginPath();c.arc(cx,cy,sz*.09,0,6.28);c.fill();
+  c.restore();
+  if(t.kind==='bulb'){const lit=on&&g.closed;
+    if(lit){const gr=c.createRadialGradient(cx,cy-sz*.05,2,cx,cy,sz*.7);gr.addColorStop(0,'rgba(255,240,150,.9)');gr.addColorStop(1,'rgba(255,240,150,0)');c.fillStyle=gr;c.beginPath();c.arc(cx,cy,sz*.7,0,6.28);c.fill()}
+    c.fillStyle=lit?'#fff6a8':'#e8edf5';c.beginPath();c.arc(cx,cy-sz*.06,sz*.24,0,6.28);c.fill();c.strokeStyle='#8a94a8';c.lineWidth=2;c.stroke();
+    c.fillStyle='#8a94a8';rr(cx-sz*.11,cy+sz*.14,sz*.22,sz*.14,3);c.fill();
+    c.strokeStyle=lit?'#ff9a1f':'#8a94a8';c.lineWidth=2.5;c.beginPath();c.moveTo(cx-sz*.07,cy+sz*.1);c.lineTo(cx-sz*.05,cy-sz*.1);c.lineTo(cx,cy-sz*.02);c.lineTo(cx+sz*.05,cy-sz*.1);c.lineTo(cx+sz*.07,cy+sz*.1);c.stroke();
+    if(lit&&g.party){c.fillStyle='#1d1b22';c.beginPath();c.arc(cx-sz*.07,cy-sz*.12,2.5,0,6.28);c.arc(cx+sz*.07,cy-sz*.12,2.5,0,6.28);c.fill()}}
+  if(t.kind==='battery'){const vert=t.plus===N||t.plus===S;c.save();c.translate(cx,cy);if(vert)c.rotate(Math.PI/2);const flip=(t.plus===Wd||t.plus===N)?-1:1;c.scale(flip,1);
+    const bw=sz*.66,bh=sz*.36;c.fillStyle='#2fbf55';rr(-bw/2,-bh/2,bw,bh,6);c.fill();c.fillStyle='#1d1b22';rr(-bw/2,-bh/2,bw*.32,bh,6);c.fill();
+    c.fillStyle='#c9ccd3';rr(bw/2,-bh*.22,sz*.06,bh*.44,2);c.fill();
+    c.restore();
+    c.font=`700 ${Math.round(sz*.22)}px Fredoka,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
+    const pd=DIRS.find(d=>d[0]===t.plus),md=DIRS.find(d=>d[0]===t.minus);
+    c.fillText('+',cx+pd[1]*sz*.18+(vert?sz*.2:0),cy+pd[2]*sz*.18+(vert?0:-sz*.26));c.fillText('−',cx+md[1]*sz*.18+(vert?sz*.2:0),cy+md[2]*sz*.18+(vert?0:-sz*.26))}}
+function draw(){
+  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#1c2448';c.fillRect(0,0,W,H);
+  if(!g){c.fillStyle='rgba(255,210,63,.15)';c.beginPath();c.arc(W/2,H/2,Math.min(W,H)*.3,0,6.28);c.fill();return}
+  const{sz,x0,y0}=layout();
+  for(let y=0;y<g.n;y++)for(let x=0;x<g.n;x++){const t=g.grid[y][x],on=t.kind==='battery'||g.glow.has(x+','+y);drawTile(t,x0+x*sz,y0+y*sz,sz,on)}
+  for(const p of g.parts){c.globalAlpha=Math.max(0,Math.min(1,p.l*1.5));c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,p.r,0,6.28);c.fill()}c.globalAlpha=1}
+
+// ---------- input ----------
+cv.addEventListener('pointerdown',e=>{e.preventDefault();const b=cv.getBoundingClientRect();tap(e.clientX-b.left,e.clientY-b.top)});
+addEventListener('keydown',e=>{if(!g||!ov.hidden)return;if(e.key==='p'||e.key==='P')setPause(!paused)});
+$('hint').addEventListener('click',()=>{hint();$('hint').blur()});
+$('redo').addEventListener('click',()=>{if(g&&!g.done){startLevel();say('Here is a new puzzle!')}$('redo').blur()});
+go.addEventListener('click',()=>{ov.hidden=true;paused=false;newGame();tone(440,.1);go.blur()});
+
+// ---------- pause ----------
+const pz=$('pz'),pv=$('pv');$('pvP').textContent=ovP.textContent;
+function setPause(v){if(!g||!ov.hidden)v=false;paused=v}
+pz.addEventListener('click',()=>{setPause(!paused);pz.blur()});$('pgo').addEventListener('click',()=>{setPause(false);$('pgo').blur()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+function syncPz(){const run=!!g&&ov.hidden,t=paused&&run?'▶ Play':'❚❚ Pause';if(pz.textContent!==t)pz.textContent=t;pz.disabled=!run;
+  pz.setAttribute('aria-pressed',paused&&run);const sh=!(paused&&run);if(pv.hidden!==sh){pv.hidden=sh;if(!sh)$('pgo').focus()}}
+function loop(t){syncPz();const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

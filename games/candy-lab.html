@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candy Lab</title>
+<meta name="claude:search" content="Candy Lab is a candy-making game for kids that teaches color mixing. Customers order candies like an orange lollipop or a green gummy bear. Tap the red, yellow, blue and white flavor flasks to pour drops into the bubbling beaker, pick a candy mold, add sprinkles, and press Make candy to see what comes out of the candy machine. Red and yellow make orange, blue and yellow make green, and all three make chocolate. Like a science lab and a sweet shop in one, for phones and tablets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff0f7,#2a1a24);--ink:light-dark(#3a1f30,#fbeaf3);--rock:light-dark(#c2407e,#8a2c5a);--acc:#ff4fa0;--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+h1,.big{font-family:Fredoka,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:700 19px Fredoka,sans-serif;min-height:52px;padding:0 24px;border:0;border-radius:16px;background:var(--acc);color:#fff;cursor:pointer;box-shadow:0 4px 0 #a8215f}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #a8215f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:760px;margin:0 auto;padding:16px}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-bottom:10px;border-radius:12px;background:rgba(0,0,0,.08);color:inherit;font-weight:700;text-decoration:none}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(36px,7vw,54px);color:var(--acc);text-shadow:0 3px 0 #6b1340}
+.hud{display:flex;gap:8px;flex-wrap:wrap}
+.hud span{background:var(--rock);color:#fff;border-radius:10px;padding:4px 12px;font-weight:700}
+.frame{position:relative;background:var(--rock);padding:12px;border-radius:22px;box-shadow:0 8px 0 #6b1340,inset 0 0 0 4px #ef7fb3}
+canvas{display:block;width:100%;height:clamp(480px,128vw,min(82vh,820px));border-radius:12px;background:#ffe3f0;touch-action:none;cursor:pointer}
+.over{position:absolute;inset:12px;display:grid;place-items:center;text-align:center;background:rgba(60,15,40,.82);color:#fff;border-radius:12px;padding:20px;overflow:auto}
+.over[hidden]{display:none}
+.over .big{font-size:clamp(36px,8vw,58px);color:var(--sun);text-shadow:0 3px 0 #a8215f}
+.over p{max-width:38ch;margin:10px auto 18px}
+.acts{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.acts .ghost{background:#8a7f88;box-shadow:0 4px 0 #5a5058}
+#msg{min-height:2.8em;margin:12px 0 0;text-align:center;font-size:20px;font-weight:700}
+.pz{min-height:44px;padding:0 16px;font-size:16px}.pz:disabled{opacity:.45;cursor:default}
+footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
+</style>
+<main><a class="back" href="../index.html">← All games</a>
+<header>
+<h1>Candy Lab</h1>
+<div class="hud"><span id="rd">Level 1</span><span id="sc">Coins 0</span><span id="hi">Best 0</span><button id="pz" class="pz" aria-pressed="false" disabled>❚❚ Pause</button></div>
+</header>
+<div class="frame">
+<canvas id="cv" aria-label="Candy Lab game: flavor flasks, a mixing beaker and a candy machine"></canvas>
+<div class="over" id="ov">
+<div>
+<div class="big" id="ovT">Welcome to Candy Lab!</div>
+<p id="ovP">Customers are waiting for yummy candy! Read the order, then tap the colorful flavor flasks to pour drops into the beaker. Mix colors to make new ones: red and yellow make orange, yellow and blue make green, red and blue make purple, red and white make pink, and all three of red, yellow and blue make chocolate! Tap a candy mold on the table to pick the shape, tap the sprinkles shaker if they want sprinkles, and press Make candy!</p>
+<button id="go">Open the lab</button>
+</div>
+</div>
+<div class="over" id="pv" hidden><div><div class="big">Paused</div><p id="pvP"></p><button id="pgo">▶ Keep mixing</button></div></div>
+</div>
+<div class="acts"><button id="dump" class="ghost">🫗 Empty beaker</button><button id="make">🍬 Make candy!</button></div>
+<p id="msg" aria-live="polite"></p>
+<footer>Tap ❚❚ Pause to take a break (P on a keyboard). Real lab tip: only grown-ups mix real chemicals. In Candy Lab, everything is a yummy flavor!</footer>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),c=cv.getContext('2d'),$=i=>document.getElementById(i),
+ov=$('ov'),ovT=$('ovT'),ovP=$('ovP'),go=$('go'),msgEl=$('msg');
+const WW=600,WH=790;
+let W=0,H=0,dpr=1,S=1,OX=0,OY=0,best=0,g=null,last=0,paused=false,T=0,ac=null;
+try{best=+localStorage.getItem('candyLabBest')||0}catch(e){}
+const FL=[{k:'r',name:'Cherry Red',col:'#ff3b4f'},{k:'y',name:'Lemon Yellow',col:'#ffd21f'},{k:'b',name:'Blueberry Blue',col:'#2f7bff'},{k:'w',name:'Vanilla White',col:'#fff8ee'}];
+const MIX={r:['red','#ff3b4f'],y:['yellow','#ffd21f'],b:['blue','#2f7bff'],w:['vanilla','#fff3dd'],ry:['orange','#ff8a1f'],by:['green','#3fc75a'],br:['purple','#9b4dff'],rw:['pink','#ff8fc8'],bw:['light blue','#8fd0ff'],wy:['cream','#ffeaa0'],bry:['chocolate','#7a4b2a']};
+const SHAPES=[{k:'pop',name:'Lollipop',icon:'🍭'},{k:'bear',name:'Gummy bear',icon:'🧸'},{k:'star',name:'Sour star',icon:'⭐'},{k:'heart',name:'Heart',icon:'❤️'},{k:'loop',name:'Fruit loop',icon:'🍩'},{k:'jaw',name:'Jawbreaker',icon:'🔵'},{k:'wrap',name:'Wrapped candy',icon:'🍬'}];
+const SPR=['#ff1f5a','#ffc400','#00a8ff','#22c43a','#a14dff','#ff7a00'];
+const CUST=['🐻','🐰','🐱','🐼','🦊','🐸','🐷','🐨','🦁','🐵'];
+
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;S=Math.min(W/WW,H/WH);OX=(W-WW*S)/2;OY=(H-WH*S)/2}
+new ResizeObserver(size).observe(cv);size();
+
+// ---------- sound ----------
+function tone(f,d=.12,type='sine',v=.12,slide=0){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+
+// ---------- recipes ----------
+const keyOf=d=>Object.keys(d).filter(k=>d[k]>0).sort().join('');
+function colorOf(d){const k=keyOf(d);return MIX[k]||(k?['muddy','#8d8478']:null)}
+function targetsFor(lvl){const base=['r','y','b'],two=['ry','by','br'],more=['rw','bw'],choc=['bry'];
+  return lvl<=2?base.concat(two.slice(0,1)):lvl<=4?two.concat(base):lvl<=7?two.concat(more):two.concat(more,choc)}
+function makeOrder(lvl){const ts=targetsFor(lvl),key=ts[Math.floor(Math.random()*ts.length)],shapes=SHAPES.slice(0,Math.min(SHAPES.length,2+Math.floor(lvl/2)));
+  return{key,color:MIX[key],shape:shapes[Math.floor(Math.random()*shapes.length)],spr:lvl>=3&&Math.random()<.45,who:CUST[Math.floor(Math.random()*CUST.length)],showHow:lvl<=4}}
+const perLevel=lvl=>Math.min(5,2+Math.floor(lvl/3));
+
+// ---------- state ----------
+function say(t){msgEl.textContent=t}
+function hud(){$('rd').textContent='Level '+(g?g.lvl:1);$('sc').textContent='Coins '+(g?g.coins:0);$('hi').textContent='Best '+best}
+function newGame(){g={lvl:1,coins:0,parts:[],drops:[],wait:0,next:null,beaker:{},shape:'pop',spr:false,made:null,mach:0,happy:0,served:0,bub:0};buildMolds();startLevel();hud()}
+function startLevel(){g.served=0;g.need=perLevel(g.lvl);nextOrder();say(g.lvl===1?'Read the order, then tap the flavor flasks to pour!':`Level ${g.lvl}: ${g.need} customers are hungry!`)}
+function nextOrder(){g.order=makeOrder(g.lvl);g.beaker={};g.made=null;g.happy=0;g.phase='mix';updShape();
+  const o=g.order;say(`${o.who} wants a ${o.color[0]} ${o.shape.name.toLowerCase()}${o.spr?' with sprinkles':''}!`)}
+function later(s,fn){g.wait=s;g.next=fn}
+function buildMolds(){}
+const nShapes=()=>Math.min(SHAPES.length,2+Math.floor((g?g.lvl:1)/2));
+const unlockAt=i=>i<2?1:2*(i-1);
+function trayItems(){const lvl=g?g.lvl:1,list=SHAPES.map((sh,i)=>({kind:'shape',k:sh.k,name:sh.name,at:unlockAt(i)}));list.push({kind:'spr',name:'Sprinkles',at:3});list.forEach(it=>it.locked=lvl<it.at);
+  const rows=list.length>4?2:1,per=Math.ceil(list.length/rows),gap=Math.min(132,(WW-40)/per);
+  list.forEach((it,i)=>{const r=Math.floor(i/per),inRow=r<rows-1?per:list.length-per*(rows-1),col=i-r*per;it.x=WW/2+(col-(inRow-1)/2)*gap;it.y=rows===1?685:640+r*90;it.w=gap-12});return list}
+function tapTray(it){if(!g||paused||g.phase!=='mix')return;if(it.locked){say(`${it.name} unlocks at level ${it.at}! 🔒`);tone(300,.08,'sine',.05);return}if(it.kind==='shape'){g.shape=it.k;tone(520,.06,'triangle',.06);say(it.name+' mold picked!')}
+  else{g.spr=!g.spr;tone(g.spr?880:440,.08,'sine',.06);say(g.spr?'Sprinkles on! ✨':'Sprinkles off.')}}
+function updShape(){if(g&&SHAPES.findIndex(s=>s.k===g.shape)>=nShapes())g.shape='pop'}
+const flaskPos=i=>({x:WW*(.14+i*.16),y:492});
+function pour(i){if(!g||paused||g.phase!=='mix')return;const f=FL[i];const tot=Object.values(g.beaker).reduce((a,b)=>a+b,0);
+  if(tot>=6){say('The beaker is full! Make the candy or empty it.');tone(260,.1,'sine',.05);return}
+  const p=flaskPos(i);g.drops.push({k:f.k,x:p.x,y:p.y-60,t:0,fx:p.x,fy:p.y-60,col:f.col});tone(700+i*90,.08,'sine',.08,1.4)}
+function land(d){g.beaker[d.k]=(g.beaker[d.k]||0)+1;g.bub=.6;for(let i=0;i<5;i++)g.parts.push({x:300+(Math.random()-.5)*60,y:280,vx:(Math.random()-.5)*30,vy:-40-Math.random()*50,l:.8,c:'rgba(255,255,255,.8)',r:3+Math.random()*4,bub:1});
+  const col=colorOf(g.beaker);if(col)say(`The mix is ${col[0]} now!`)}
+function make(){if(!g||paused||g.phase!=='mix')return;const col=colorOf(g.beaker);if(!col){say('Pour some flavors into the beaker first!');tone(260,.1,'sine',.05);return}
+  g.phase='make';g.mach=0;tone(300,.3,'square',.04,2);setTimeout(()=>tone(500,.25,'square',.04,1.6),250);
+  later(1.2,()=>{g.made={key:keyOf(g.beaker),color:col,shape:g.shape,spr:g.spr,t:0};check()})}
+function check(){const o=g.order,m=g.made;const okC=m.key===o.key,okS=m.shape===o.shape.k,okP=!!m.spr===!!o.spr;
+  if(okC&&okS&&okP){g.phase='serve';g.happy=.01;const pay=10+g.lvl*2;g.coins+=pay;hud();[659,784,988].forEach((f,i)=>setTimeout(()=>tone(f,.12,'triangle',.1),i*90));
+    for(let i=0;i<24;i++){const a=i/24*6.28;g.parts.push({x:300,y:330,vx:Math.cos(a)*170,vy:Math.sin(a)*170,l:.8,c:['#ffd23f','#ff5d8f','#7ff3ff','#8ce26b'][i%4],r:4})}
+    g.served++;say(`Yum! ${o.who} loves it! +${pay} coins`);
+    later(1.8,()=>{if(g.served>=g.need)levelDone();else nextOrder()})}
+  else{g.phase='oops';tone(220,.25,'sawtooth',.05,.7);
+    const why=!okC?`That came out ${m.color[0]}, but ${o.who} wanted ${o.color[0]}.${o.showHow||g.lvl<=6?' '+howTo(o.key):''}`:!okS?`Right color! But ${o.who} wanted a ${o.shape.name.toLowerCase()}.`:o.spr?'So close! Add sprinkles this time.':'So close! No sprinkles on this one.';
+    say(why);later(2.4,()=>{g.beaker={};g.made=null;g.phase='mix'})}}
+function howTo(key){const names={r:'red',y:'yellow',b:'blue',w:'white'};return 'Try '+key.split('').map(k=>names[k]).join(' + ')+'!'}
+function levelDone(){g.phase='party';if(g.coins>best){best=g.coins;try{localStorage.setItem('candyLabBest',best)}catch(e){}}hud();
+  [523,659,784,1047,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.14,'triangle',.1),i*110));
+  for(let i=0;i<70;i++)g.parts.push({x:Math.random()*WW,y:-10,vx:(Math.random()-.5)*60,vy:60+Math.random()*150,l:2.6,c:['#ffd23f','#ff5d8f','#7ff3ff','#8ce26b','#fff'][i%5],r:3+Math.random()*3,sq:1});
+  say(`Level ${g.lvl} done! The candy shop is a hit!`);later(2.6,()=>{g.lvl++;hud();startLevel()})}
+
+// ---------- update ----------
+function update(dt){T+=dt;if(!g)return;
+  for(const p of g.parts){p.x+=p.vx*dt;p.y+=p.vy*dt;if(!p.sq&&!p.bub)p.vy+=200*dt;p.l-=dt}g.parts=g.parts.filter(p=>p.l>0);
+  if(paused)return;g.bub=Math.max(0,g.bub-dt);if(g.happy)g.happy+=dt;if(g.phase==='make')g.mach+=dt;if(g.made)g.made.t+=dt;
+  for(const d of g.drops){d.t+=dt/.45;const t=Math.min(1,d.t);d.x=d.fx+(300-d.fx)*t;d.y=d.fy+(250-d.fy)*t-Math.sin(Math.PI*t)*90;if(d.t>=1&&!d.done){d.done=1;land(d)}}
+  g.drops=g.drops.filter(d=>!d.done);
+  if(g.wait>0){g.wait-=dt;if(g.wait<=0&&g.next){const f=g.next;g.next=null;f()}}}
+
+// ---------- drawing ----------
+function rr(x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function emoji(ch,x,y,size){c.font=`${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(ch,x,y+size*.05)}
+function drawCandy(shape,col,spr,x,y,s){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=3;
+  if(shape==='pop'){c.fillStyle='#fff';rr(-4,10,8,46,4);c.fill();c.fillStyle=col;c.beginPath();c.arc(0,-6,30,0,6.28);c.fill();c.stroke();c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=5;c.beginPath();for(let a=0;a<12;a+=.2){const r=a*2.2;c.lineTo(Math.cos(a)*r,-6+Math.sin(a)*r)}c.stroke()}
+  else if(shape==='bear'){for(const[ex,ey,r]of[[-16,-30,10],[16,-30,10],[0,-14,20],[0,16,24],[-22,4,9],[22,4,9],[-14,36,10],[14,36,10]]){c.beginPath();c.arc(ex,ey,r,0,6.28);c.fill()}
+    c.fillStyle='rgba(0,0,0,.6)';c.beginPath();c.arc(-7,-17,2.6,0,6.28);c.arc(7,-17,2.6,0,6.28);c.fill();c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(-6,10,6,12,-.3,0,6.28);c.fill()}
+  else if(shape==='star'){c.beginPath();for(let i=0;i<10;i++){const r=i%2?16:36,a=-Math.PI/2+i*Math.PI/5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r)}c.closePath();c.fill();c.stroke();
+    c.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<22;i++){const a=i*2.39,r=4+(i*5.3)%22;c.fillRect(Math.cos(a)*r-1.5,Math.sin(a)*r-1.5,3,3)}}
+  else if(shape==='loop'){c.lineWidth=16;c.strokeStyle=col;c.beginPath();c.arc(0,0,24,0,6.28);c.stroke();c.lineWidth=2;c.strokeStyle='rgba(0,0,0,.18)';c.beginPath();c.arc(0,0,32,0,6.28);c.stroke();c.beginPath();c.arc(0,0,16,0,6.28);c.stroke();
+    c.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<10;i++){const a=i*.63;c.beginPath();c.arc(Math.cos(a)*24,Math.sin(a)*24,2,0,6.28);c.fill()}}
+  else if(shape==='jaw'){for(const[r,a]of[[34,0],[26,.35],[18,0],[10,.35]]){c.fillStyle=col;c.beginPath();c.arc(0,0,r,0,6.28);c.fill();if(a){c.fillStyle='rgba(255,255,255,'+a+')';c.fill()}}
+    c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=3;c.beginPath();c.arc(0,0,34,0,6.28);c.stroke();c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.ellipse(-12,-14,8,5,-.6,0,6.28);c.fill()}
+  else if(shape==='heart'){c.beginPath();c.moveTo(0,30);c.bezierCurveTo(-46,0,-24,-40,0,-16);c.bezierCurveTo(24,-40,46,0,0,30);c.fill();c.stroke()}
+  else{c.beginPath();c.ellipse(0,0,30,20,0,0,6.28);c.fill();c.stroke();for(const sx of[-1,1]){c.beginPath();c.moveTo(sx*28,0);c.lineTo(sx*48,-16);c.lineTo(sx*48,16);c.closePath();c.fill();c.stroke()}
+    c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=4;for(const dx of[-12,0,12]){c.beginPath();c.moveTo(dx-6,-16);c.lineTo(dx+6,16);c.stroke()}}
+  if(spr){const cols=SPR,cy=shape==='pop'?-6:shape==='bear'?4:0,rad=shape==='bear'?30:shape==='heart'?20:26;
+    for(let i=0;i<18;i++){const a=i*2.4,r=4+((i*7.3)%1)*0+(i*5)%rad;c.save();c.translate(Math.cos(a)*r,cy+Math.sin(a)*r*.85);c.rotate(a*1.7);
+      c.fillStyle='#fff';rr(-7.5,-3.5,15,7,3.5);c.fill();c.fillStyle=cols[i%cols.length];rr(-6,-2.2,12,4.4,2.2);c.fill();c.restore()}}
+  c.restore()}
+function drawLab(){
+  c.fillStyle='#ffe3f0';c.fillRect(-1000,-1000,WW+2000,WH+2000);
+  c.fillStyle='#ffd0e6';for(let x=-1000;x<WW+1000;x+=40){if(x<-40||x>WW+40)continue;c.fillRect(x,0,20,400)}
+  c.fillStyle='#c98fb0';c.fillRect(-1000,400,WW+2000,20);c.fillStyle='#e8b4cf';c.fillRect(-1000,420,WW+2000,1000);
+  // shelf jars
+  c.fillStyle='#b86a96';c.fillRect(20,70,150,8);for(let i=0;i<4;i++){c.fillStyle=['#ffb3c8','#fff1a8','#b8e6ff','#c9f5c4'][i];rr(26+i*36,34,28,36,8);c.fill();c.fillStyle='rgba(255,255,255,.6)';rr(30+i*36,26,20,10,4);c.fill()}}
+function drawCustomer(){const o=g.order,x=WW-118,y=96;
+  c.fillStyle='#fff';c.strokeStyle='#ef7fb3';c.lineWidth=4;rr(14,10,WW-150,150,18);c.fill();c.stroke();
+  c.beginPath();c.moveTo(WW-140,70);c.lineTo(WW-118,80);c.lineTo(WW-140,92);c.fill();
+  const bob=g.happy?Math.abs(Math.sin(g.happy*9))*12:Math.sin(T*2)*3;emoji(o.who,x+40,y-bob,82);
+  if(g.happy)emoji('💖',x+70,y-60-g.happy*20,30);
+  drawCandy(o.shape.k,o.color[1],o.spr,90,90,1);
+  c.fillStyle='#3a1f30';c.font='700 22px Fredoka,sans-serif';c.textAlign='left';c.textBaseline='middle';
+  c.fillText(`${cap(o.color[0])} ${o.shape.name.toLowerCase()}`,160,46);
+  c.font='600 17px Fredoka,sans-serif';c.fillStyle='#7a5068';c.fillText(o.spr?'with sprinkles ✨':'no sprinkles',160,76);
+  if(o.showHow){const names={r:0,y:1,b:2,w:3};let dx=160;c.fillText('Mix:',dx,112);dx+=46;for(const k of o.key){const f=FL[names[k]];c.fillStyle=f.col;c.beginPath();c.arc(dx+12,112,12,0,6.28);c.fill();c.strokeStyle='rgba(0,0,0,.2)';c.lineWidth=2;c.stroke();dx+=34;c.fillStyle='#7a5068';if(k!==o.key[o.key.length-1]){c.fillText('+',dx-6,112);dx+=14}}}
+  c.fillStyle='#b86a96';c.font='600 15px Fredoka,sans-serif';c.fillText(`Customer ${g.served+1} of ${g.need}`,160,142)}
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function drawBeaker(){const x=300,y=300,col=g?colorOf(g.beaker):null,tot=g?Object.values(g.beaker).reduce((a,b)=>a+b,0):0;
+  // burner
+  c.fillStyle='#6b6f7a';rr(x-50,y+80,100,22,6);c.fill();c.fillStyle='#ff8a1f';c.beginPath();c.moveTo(x-12,y+80);c.quadraticCurveTo(x,y+50+Math.sin(T*20)*4,x+12,y+80);c.fill();
+  // glass
+  c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.moveTo(x-36,y-80);c.lineTo(x-36,y-20);c.lineTo(x-70,y+70);c.quadraticCurveTo(x,y+90,x+70,y+70);c.lineTo(x+36,y-20);c.lineTo(x+36,y-80);c.closePath();c.fill();
+  if(col){const lv=Math.min(1,tot/6),top=y+70-lv*100;c.save();c.clip();c.fillStyle=col[1];c.fillRect(x-80,top+Math.sin(T*4)*3,160,200);
+    c.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<4;i++){const bx=x-30+i*20,by=y+60-((T*40+i*30)%Math.max(20,(y+70-top)));c.beginPath();c.arc(bx,by,3+(i%2)*2,0,6.28);c.fill()}c.restore()}
+  c.strokeStyle='#7a5068';c.lineWidth=4;c.beginPath();c.moveTo(x-42,y-84);c.lineTo(x-36,y-80);c.lineTo(x-36,y-20);c.lineTo(x-70,y+70);c.quadraticCurveTo(x,y+90,x+70,y+70);c.lineTo(x+36,y-20);c.lineTo(x+36,y-80);c.lineTo(x+42,y-84);c.stroke();
+  if(col){c.fillStyle='#3a1f30';c.font='700 18px Fredoka,sans-serif';c.textAlign='center';c.fillText(cap(col[0]),x,y-98)}}
+function drawMachine(){const x=WW-90,y=300;c.fillStyle='#9b4dff';rr(x-60,y-80,120,170,18);c.fill();c.fillStyle='#c9a8ff';rr(x-44,y-62,88,60,12);c.fill();
+  c.fillStyle='#fff';c.font='700 15px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('CANDY',x,y+16);c.fillText('MAKER',x,y+34);
+  const sh=g&&g.phase==='make'?Math.sin(T*50)*3:0;c.fillStyle='#ffd23f';c.beginPath();c.arc(x+sh,y-32,18,0,6.28);c.fill();c.fillStyle='#ff4fa0';c.beginPath();c.arc(x+sh,y-32,7,0,6.28);c.fill();
+  c.fillStyle='#6b2ed1';rr(x-26,y+60,52,26,8);c.fill();
+  // pipe from beaker
+  c.strokeStyle='#c98fb0';c.lineWidth=10;c.beginPath();c.moveTo(340,240);c.quadraticCurveTo(420,170,x-60,220);c.stroke();
+  if(g&&g.phase==='make'){const col=colorOf(g.beaker);if(col){c.strokeStyle=col[1];c.lineWidth=5;c.setLineDash([10,10]);c.lineDashOffset=-T*80;c.beginPath();c.moveTo(340,240);c.quadraticCurveTo(420,170,x-60,220);c.stroke();c.setLineDash([])}}
+  if(g&&g.made){const k=Math.min(1,g.made.t/.4);drawCandy(g.made.shape,g.made.color[1],g.made.spr,x-(1-k)*0,y+70+k*30,.4+k*.5)}}
+function drawFlasks(){FL.forEach((f,i)=>{const p=flaskPos(i);c.save();c.translate(p.x,p.y);
+  c.fillStyle='rgba(0,0,0,.12)';c.beginPath();c.ellipse(0,52,32,8,0,0,6.28);c.fill();
+  c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.moveTo(-12,-50);c.lineTo(-12,-14);c.lineTo(-34,40);c.quadraticCurveTo(0,56,34,40);c.lineTo(12,-14);c.lineTo(12,-50);c.closePath();c.fill();
+  c.save();c.clip();c.fillStyle=f.col;c.fillRect(-40,-4+Math.sin(T*3+i)*2,80,80);c.restore();
+  c.strokeStyle='#7a5068';c.lineWidth=3.5;c.beginPath();c.moveTo(-12,-50);c.lineTo(-12,-14);c.lineTo(-34,40);c.quadraticCurveTo(0,56,34,40);c.lineTo(12,-14);c.lineTo(12,-50);c.stroke();
+  c.fillStyle='#c98fb0';rr(-15,-58,30,10,4);c.fill();
+  c.fillStyle='#3a1f30';c.font='700 14px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(f.name.split(' ')[1],0,74);
+  const n=g?g.beaker[f.k]||0:0;if(n){c.fillStyle='#ff4fa0';c.beginPath();c.arc(26,-44,13,0,6.28);c.fill();c.fillStyle='#fff';c.font='700 15px Fredoka,sans-serif';c.fillText(String(n),26,-43)}
+  c.restore()});
+  // tap hint
+  c.fillStyle='#7a5068';c.font='600 14px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('Tap a flask to pour a flavor drop',WW*.38,590);drawTray()}
+function drawShaker(x,y,pour){c.save();c.translate(x,y);c.fillStyle='#fff';c.strokeStyle='#7a5068';c.lineWidth=3;rr(-14,-18,28,40,8);c.fill();c.stroke();c.fillStyle='#ff4fa0';rr(-16,-26,32,10,4);c.fill();
+      for(let i=0;i<8;i++){c.fillStyle=SPR[i%6];rr(-10+(i%4)*5.5,-10+Math.floor(i/4)*13,4.5,9,2);c.fill()}
+      if(pour)for(let i=0;i<6;i++){const t=(T*1.5+i/6)%1;c.fillStyle=SPR[i];rr(-14+i*5.5,26+t*12,4,8,2);c.globalAlpha=1-t;c.fill();c.globalAlpha=1}c.restore()}
+function drawTray(){c.fillStyle='#c98fb0';rr(8,602,WW-16,182,18);c.fill();
+  for(const it of trayItems()){if(it.locked){c.fillStyle='rgba(255,255,255,.45)';c.strokeStyle='rgba(0,0,0,.1)';c.lineWidth=2;rr(it.x-it.w/2,it.y-34,it.w,80,16);c.fill();c.stroke();
+      c.globalAlpha=.35;if(it.kind==='shape')drawCandy(it.k,'#9a8a94',false,it.x,it.y-6,(it.k==='pop'?.5:.62)*Math.min(1,it.w/80));else drawShaker(it.x,it.y-8,false);c.globalAlpha=1;
+      emoji('🔒',it.x+it.w/2-16,it.y-20,22);c.fillStyle='#7a5068';c.font='700 15px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('Level '+it.at,it.x,it.y+34,it.w-6);continue}
+    const on=g&&(it.kind==='shape'?g.shape===it.k:g.spr),bob=on?Math.sin(T*5)*2:0;
+    c.fillStyle=on?'#ffd23f':'#fff';c.strokeStyle=on?'#ff4fa0':'rgba(0,0,0,.12)';c.lineWidth=on?5:2;rr(it.x-it.w/2,it.y-34+bob,it.w,80,16);c.fill();c.stroke();
+    if(it.kind==='shape')drawCandy(it.k,on?'#ff8fc8':'#e7c7d8',false,it.x,it.y-6+bob,(it.k==='pop'?.5:.62)*Math.min(1,it.w/80));
+    else{drawShaker(it.x,it.y-8+bob,g&&g.spr)}
+    c.fillStyle='#3a1f30';c.font='700 15px Fredoka,sans-serif';c.textAlign='center';c.textBaseline='middle';
+    c.fillText(it.kind==='spr'?(g&&g.spr?'Sprinkles ON':'Sprinkles off'):it.name.replace('Wrapped candy','Wrapped'),it.x,it.y+34+bob,it.w-6)}}
+function draw(){c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);c.setTransform(dpr*S,0,0,dpr*S,dpr*OX,dpr*OY);
+  drawLab();drawBeaker();drawMachine();drawFlasks();
+  if(!g){drawCandy('pop','#ff8a1f',true,100,110,1.1);drawCandy('bear','#3fc75a',false,220,110,1);drawCandy('star','#9b4dff',true,340,110,1);return}
+  drawCustomer();
+  for(const d of g.drops){c.fillStyle=d.col;c.strokeStyle='rgba(0,0,0,.2)';c.lineWidth=2;c.beginPath();c.arc(d.x,d.y,10,0,6.28);c.fill();c.stroke()}
+  for(const p of g.parts){c.globalAlpha=Math.max(0,Math.min(1,p.l*1.5));c.fillStyle=p.c;if(p.sq)c.fillRect(p.x,p.y,p.r*2,p.r);else{c.beginPath();c.arc(p.x,p.y,p.r,0,6.28);c.fill()}}c.globalAlpha=1}
+
+// ---------- input ----------
+cv.addEventListener('pointerdown',e=>{e.preventDefault();const b=cv.getBoundingClientRect(),x=(e.clientX-b.left-OX)/S,y=(e.clientY-b.top-OY)/S;
+  FL.forEach((f,i)=>{const p=flaskPos(i);if(Math.abs(x-p.x)<44&&y>p.y-70&&y<p.y+80)pour(i)});
+  for(const it of trayItems())if(Math.abs(x-it.x)<it.w/2&&Math.abs(y-it.y)<44)tapTray(it)});
+$('make').addEventListener('click',()=>{make();$('make').blur()});
+$('dump').addEventListener('click',()=>{if(g&&g.phase==='mix'){g.beaker={};say('Beaker emptied. Start a new mix!');tone(200,.15,'sine',.06,.6)}$('dump').blur()});
+addEventListener('keydown',e=>{if(!g||!ov.hidden)return;if(e.key==='p'||e.key==='P')setPause(!paused);const i='1234'.indexOf(e.key);if(i>=0)pour(i);if(e.key==='Enter')make()});
+go.addEventListener('click',()=>{ov.hidden=true;paused=false;newGame();tone(440,.1);go.blur()});
+
+// ---------- pause ----------
+const pz=$('pz'),pv=$('pv');$('pvP').textContent=ovP.textContent;
+function setPause(v){if(!g||!ov.hidden)v=false;paused=v}
+pz.addEventListener('click',()=>{setPause(!paused);pz.blur()});$('pgo').addEventListener('click',()=>{setPause(false);$('pgo').blur()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(true)});
+function syncPz(){const run=!!g&&ov.hidden,t=paused&&run?'▶ Play':'❚❚ Pause';if(pz.textContent!==t)pz.textContent=t;pz.disabled=!run;
+  pz.setAttribute('aria-pressed',paused&&run);const sh=!(paused&&run);if(pv.hidden!==sh){pv.hidden=sh;if(!sh)$('pgo').focus()}}
+function loop(t){syncPz();const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}
+buildMolds();hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
