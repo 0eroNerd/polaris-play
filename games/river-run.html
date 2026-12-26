@@ -63,6 +63,20 @@ footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
 <footer>Tap ❚❚ Pause to take a break (P or Space on a keyboard). Each coin is 25 points.</footer>
 <p style="margin:8px 0 0;font-size:12px;opacity:.7;text-align:center">POLARISVS™ and PVS™ are trademarks of Polaris Virtual Solutions LLC.</p>
 </main>
+<style>
+/* phones: small top bar, and the board shrinks so every button stays on screen */
+@media (max-width:480px){main{padding:8px 10px;position:relative}main>a:first-child{position:absolute;top:8px;right:10px;margin:0!important;padding:0 12px!important;font-size:14px;z-index:2}
+header{gap:6px;margin-bottom:8px}header h1{font-size:27px;line-height:44px;max-width:calc(100% - 112px);white-space:nowrap}
+.hud{gap:5px;align-items:center;width:100%}.hud span{font-size:13px;padding:3px 7px;border-radius:8px}.hud .pz{font-size:13px;padding:0 9px;margin-left:auto}
+.frame{padding:8px}.over{inset:8px}.keys,.pad,.acts,.frame~.row,.frame~.opts{margin-top:10px}}
+</style>
+<script>
+{const cv=document.querySelector('canvas'),fit=()=>{cv.style.height='';if(innerWidth>480)return;
+const h=cv.clientHeight;let b=cv.parentElement.getBoundingClientRect().bottom+8;
+for(const x of document.querySelectorAll('.keys,.pad,.acts,.frame~.row,.frame~.opts'))if(x.checkVisibility?x.checkVisibility():x.offsetParent)b=Math.max(b,x.getBoundingClientRect().bottom+8);
+const over=b+scrollY-innerHeight;if(over>0&&!cv.matches('.keep'))cv.style.height=Math.max(Math.round(h*.6),Math.floor(h-over))+'px'};
+fit();addEventListener('resize',fit);addEventListener('load',fit);addEventListener('click',()=>setTimeout(fit,60));if(document.fonts)document.fonts.ready.then(fit)}
+</script>
 <script>
 {
 const cv=document.getElementById('cv'),cx=cv.getContext('2d'),ov=document.getElementById('ov'),
@@ -80,7 +94,7 @@ const edges=(y,dist)=>{const b=bankAt(dist+(H-y));return[(b.c-b.w)*W,(b.c+b.w)*W
 
 function newGame(){g={x:W/2,dist:0,speed:170,score:0,coins:0,lives:3,inv:0,objs:[],parts:[],spawn:0,t:0,over:false};hud()}
 function hud(){$('sc').textContent='Score '+Math.floor(g?g.score:0);$('cn').textContent='Coins '+(g?g.coins:0);
-$('lv').textContent=g?('♥'.repeat(g.lives)+'♡'.repeat(3-g.lives)):'♥♥♥';$('hi').textContent='Best '+best}
+$('lv').textContent=g?('♥'.repeat(Math.max(0,g.lives))+'♡'.repeat(Math.max(0,3-g.lives))):'♥♥♥';$('hi').textContent='Best '+best}
 
 function spawn(){
   const y=-60,[a,b]=edges(y,g.dist),r=Math.random(),pad=30;

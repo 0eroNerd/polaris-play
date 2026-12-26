@@ -75,6 +75,20 @@ footer{margin-top:14px;font-size:14px;opacity:.8;text-align:center}
 <footer>Tap ❚❚ Pause to take a break (P on a keyboard). Each bug bonked is 10 points.</footer>
 <p style="margin:8px 0 0;font-size:12px;opacity:.7;text-align:center">POLARISVS™ and PVS™ are trademarks of Polaris Virtual Solutions LLC.</p>
 </main>
+<style>
+/* phones: small top bar, and the board shrinks so every button stays on screen */
+@media (max-width:480px){main{padding:8px 10px;position:relative}main>a:first-child{position:absolute;top:8px;right:10px;margin:0!important;padding:0 12px!important;font-size:14px;z-index:2}
+header{gap:6px;margin-bottom:8px}header h1{font-size:27px;line-height:44px;max-width:calc(100% - 112px);white-space:nowrap}
+.hud{gap:5px;align-items:center;width:100%}.hud span{font-size:13px;padding:3px 7px;border-radius:8px}.hud .pz{font-size:13px;padding:0 9px;margin-left:auto}
+.frame{padding:8px}.over{inset:8px}.keys,.pad,.acts,.frame~.row,.frame~.opts{margin-top:10px}}
+</style>
+<script>
+{const cv=document.querySelector('canvas'),fit=()=>{cv.style.height='';if(innerWidth>480)return;
+const h=cv.clientHeight;let b=cv.parentElement.getBoundingClientRect().bottom+8;
+for(const x of document.querySelectorAll('.keys,.pad,.acts,.frame~.row,.frame~.opts'))if(x.checkVisibility?x.checkVisibility():x.offsetParent)b=Math.max(b,x.getBoundingClientRect().bottom+8);
+const over=b+scrollY-innerHeight;if(over>0&&!cv.matches('.keep'))cv.style.height=Math.max(Math.round(h*.6),Math.floor(h-over))+'px'};
+fit();addEventListener('resize',fit);addEventListener('load',fit);addEventListener('click',()=>setTimeout(fit,60));if(document.fonts)document.fonts.ready.then(fit)}
+</script>
 <script>
 {
 const cv=document.getElementById('cv'),c=cv.getContext('2d'),$=i=>document.getElementById(i),
@@ -116,7 +130,7 @@ const babyPos=()=>({x:WW/2,y:GROUND+150});
 
 function say(t){msgEl.textContent=t}
 function hud(){$('rd').textContent='Level '+(g?g.lvl:1);$('sc').textContent='Score '+(g?g.score:0);
-  $('lv').textContent=g?('♥'.repeat(g.lives)+'♡'.repeat(3-g.lives)):'♥♥♥';$('hi').textContent='Best '+best}
+  $('lv').textContent=g?('♥'.repeat(Math.max(0,g.lives))+'♡'.repeat(Math.max(0,3-g.lives))):'♥♥♥';$('hi').textContent='Best '+best}
 function newGame(){g={lvl:1,score:0,lives:3,phase:'play',bugs:[],parts:[],pops:[],spawnT:.6,swing:null,ups:{},stick:'none',got:0,wait:0,next:null,ouch:0};layoutSpots();startLevel();hud()}
 function startLevel(){g.bugs=[];g.got=0;g.spawnT=.8;g.phase='play';
   say(g.lvl===1?'Tap the mosquitoes to bonk them!':g.lvl%10===1?`Level ${g.lvl}: the bugs got faster!`:`Level ${g.lvl}: bonk ${goal()} bugs!`)}
@@ -143,7 +157,7 @@ function squash(b){b.state='gone';g.got++;const pts=10*(g.ups.gold?2:1);g.score+
   tone(520,.06,'square',.06);setTimeout(()=>tone(780,.08,'triangle',.07),40);
   for(let i=0;i<10;i++){const a=i/10*6.28;g.parts.push({x:b.x,y:b.y,vx:Math.cos(a)*120,vy:Math.sin(a)*120,l:.45,c:i%2?'#ffd23f':'#fff',r:3,star:i%2})}
   g.pops.push({x:b.x,y:b.y,t:0,txt:pts>10?'+20':'Bonk!'});hud()}
-function bite(b){b.state='gone';g.lives--;g.ouch=.8;tone(300,.25,'sawtooth',.06,.5);
+function bite(b){b.state='gone';if(g.phase!=='play')return;g.lives--;g.ouch=.8;tone(300,.25,'sawtooth',.06,.5);
   if(navigator.vibrate)try{navigator.vibrate(70)}catch(e){}
   hud();if(g.lives<=0){g.phase='wait';say('Bzzz! Too many bites.');later(1.2,()=>end());return}
   say('Ouch, a bite! Bonk them faster!')}
