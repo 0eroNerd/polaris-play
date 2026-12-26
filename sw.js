@@ -1,7 +1,7 @@
 // Polaris Play offline support. Change VERSION whenever you add or update a game.
-const VERSION = 'polaris-play-v10';
+const VERSION = 'polaris-play-v11';
 const FILES = ['./', './index.html', './privacy.html', './manifest.json',
-  './games/soap-pop.html', './games/river-run.html', './games/lava-hop.html', './games/ladder-jump.html', './games/bug-bonk.html', './games/scooty-hop.html', './games/grandmas-kitchen.html', './games/box-bop.html', './games/snake-count.html', './games/clean-sweep.html', './games/light-it-up.html', './games/candy-lab.html', './games/piggy-bank.html',
+  './games/soap-pop.html', './games/river-run.html', './games/lava-hop.html', './games/ladder-jump.html', './games/bug-bonk.html', './games/scooty-hop.html', './games/grandmas-kitchen.html', './games/box-bop.html', './games/snake-count.html', './games/clean-sweep.html', './games/light-it-up.html', './games/candy-lab.html', './games/piggy-bank.html', './games/toy-workshop.html',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
