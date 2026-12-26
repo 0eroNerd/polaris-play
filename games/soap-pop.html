@@ -29,6 +29,10 @@ h1{font:700 clamp(36px,7vw,52px)/1.05 Fredoka,sans-serif;margin:0;color:var(--ti
 canvas{display:block;width:100%;aspect-ratio:512/416;border-radius:12px;background:#fff6e9}
 .over{position:absolute;inset:12px;display:grid;place-items:center;text-align:center;background:rgba(31,105,115,.82);color:#fff;border-radius:12px;padding:20px}
 .over[hidden]{display:none}
+/* small phones: the text scrolls and the start button stays in view */
+.over{place-items:safe center center;overflow:auto;overscroll-behavior:contain}
+.over #go{position:sticky;bottom:0;z-index:1}
+@media (max-height:760px) and (max-width:480px){.over p{font-size:15px;line-height:1.4;margin:6px auto 12px}.over{padding:14px;bottom:auto;height:calc(100% - 24px);max-height:max(230px,calc(100dvh - 262px))}}
 .over b{display:block;font-size:clamp(36px,8vw,56px);line-height:1.05;color:var(--sun);text-shadow:0 3px 0 #b8325e}
 .over p{max-width:38ch;margin:10px auto 18px}
 .pad{display:flex;justify-content:space-between;gap:10px;margin-top:16px}

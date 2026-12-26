@@ -31,6 +31,10 @@ h1{font-size:clamp(36px,7vw,54px);color:var(--acc);text-shadow:0 3px 0 #6b1340}
 canvas{display:block;width:100%;height:clamp(480px,128vw,min(82vh,820px));border-radius:12px;background:#ffe3f0;touch-action:none;cursor:pointer}
 .over{position:absolute;inset:12px;display:grid;place-items:center;text-align:center;background:rgba(60,15,40,.82);color:#fff;border-radius:12px;padding:20px;overflow:auto}
 .over[hidden]{display:none}
+/* small phones: the text scrolls and the start button stays in view */
+.over{place-items:safe center center;overflow:auto;overscroll-behavior:contain}
+.over #go{position:sticky;bottom:0;z-index:1}
+@media (max-height:760px) and (max-width:480px){.over p{font-size:15px;line-height:1.4;margin:6px auto 12px}.over{padding:14px;bottom:auto;height:calc(100% - 24px);max-height:max(230px,calc(100dvh - 262px))}}
 .over .big{font-size:clamp(36px,8vw,58px);color:var(--sun);text-shadow:0 3px 0 #a8215f}
 .over p{max-width:38ch;margin:10px auto 18px}
 .acts{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap}
